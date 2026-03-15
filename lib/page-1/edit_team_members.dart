@@ -384,7 +384,7 @@ class _EditTeamMembersPageState extends State<EditTeamMembersPage> {
                 ),
                 TextField(
                   controller: emailController,
-                  decoration: InputDecoration(labelText: 'Email'),
+                  decoration: InputDecoration(labelText: 'Phone No'),
                 ),
                 TextField(
                   controller: roleController,
@@ -482,7 +482,7 @@ class _EditTeamMembersPageState extends State<EditTeamMembersPage> {
           TextField(
             controller: _emailControllers[index],
             decoration: InputDecoration(
-              labelText: 'Email',
+              labelText: 'Phone No',
               prefixIcon: Icon(Icons.email),
             ),
           ),

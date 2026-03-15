@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:test1/page-1/artist_booking.dart';
+import 'package:test1/page-1/phone_varification.dart';
 import 'package:test1/page-1/reviews.dart';
 import 'package:video_player/video_player.dart';
 import '../config.dart';
@@ -12,7 +13,7 @@ import 'package:flutter_pannable_rating_bar/flutter_pannable_rating_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:chewie/chewie.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
-
+import 'package:flutter/services.dart';
 
 
 
@@ -47,6 +48,7 @@ class _ArtistProfileState extends State<ArtistProfile> {
   String? teamAbout;
   String? artistSpecialMessage;
   String? artist_id;
+  String? artist_address;
   late String profilePhoto='';
   String? image1;
   String? image2;
@@ -56,6 +58,8 @@ class _ArtistProfileState extends State<ArtistProfile> {
   String? video2;
   String? video3;
   String? video4;
+  String? video5;
+  List<String> thumbnailPathsFromBackend=[];
   List<String> imagePathsFromBackend = [];
   List<String> VideoPathsFromBackend = [];// List to store image URLs
   double? avg;
@@ -130,11 +134,12 @@ class _ArtistProfileState extends State<ArtistProfile> {
       if (response.statusCode == 200) {
         // Parse the response
         List<dynamic> artistDataList = json.decode(response.body);
-        print(artistDataList);
+
 
         // Clear existing paths to avoid duplicates
         imagePathsFromBackend.clear();
         VideoPathsFromBackend.clear();
+        thumbnailPathsFromBackend.clear();
         // Process each artist's data
         for (var artistData in artistDataList) {
           setState(() {
@@ -148,6 +153,8 @@ class _ArtistProfileState extends State<ArtistProfile> {
             teamAbout = artistData['about_team'] ;
             artistSpecialMessage = artistData['special_message'] ?? '';
             profilePhoto = artistData['profile_photo'] ?? '';
+            artist_address =artistData['address'] ?? '';
+            print( artist_address);
             // hasSoundSystem=artistData['sound_system'] == 1 ? true: false ;
 
             // Image and video URLs
@@ -159,19 +166,44 @@ class _ArtistProfileState extends State<ArtistProfile> {
             video2 = artistData['video2'];
             video3 = artistData['video3'];
             video4 = artistData['video4'];
-            print('videos $video1,$video2,$video3,$video4');
+            video5=artistData['video5'];
+            print('videos $video3');
 
             // Add non-null image URLs to the list
             if (image1 != null) imagePathsFromBackend.add(image1!);
             if (image2 != null) imagePathsFromBackend.add(image2!);
             if (image3 != null) imagePathsFromBackend.add(image3!);
-            // if (image4 != null) imagePathsFromBackend.add(image4!);
+             imagePathsFromBackend.add(profilePhoto!);
 
-            // Add non-null video URLs to the list
-            if (video1 != null) VideoPathsFromBackend.add(video1!);
-            if (video2 != null) VideoPathsFromBackend.add(video2!);
-            if (video3 != null) VideoPathsFromBackend.add(video3!);
-             if (video4 != null) VideoPathsFromBackend.add(video4!);
+            //extract thumbnail from video column
+            for (var videoField in [video1, video2, video3]) {
+              if (videoField != null) {
+                List<String> parts = videoField.split(',');
+                if (parts.isNotEmpty) {
+                  // First part is the video URL
+                  String videoUrl = parts[0].trim();
+                  VideoPathsFromBackend.add(videoUrl);
+
+                  // Second part (if exists) is the thumbnail URL
+                  if (parts.length > 1) {
+                    thumbnailPathsFromBackend.add(parts[1].trim());
+                  } else {
+                    thumbnailPathsFromBackend.add('');
+                  }
+                }
+              }
+            }
+            // For video4, video5 (YouTube videos)
+            for (var videoField in [video4, video5]) {
+              if (videoField != null) {
+                // Just add the video URL without attempting to extract thumbnail
+                VideoPathsFromBackend.add(videoField.trim());
+                // Add empty thumbnail - will be handled by YouTube player
+                thumbnailPathsFromBackend.add('');
+              }
+            }
+            print('thumbnails');
+            print(thumbnailPathsFromBackend);
           });
         }
 
@@ -197,7 +229,7 @@ class _ArtistProfileState extends State<ArtistProfile> {
         print('skill category is $teamRole');
 
       } else {
-        print('Failed to fetch artist information. Status code: ${response.statusCode}');
+        print('Failed to fetch artist information. Status code: ${response.body}');
       }
     } catch (e) {
       print('Error fetching artist information: $e');
@@ -650,16 +682,32 @@ class _ArtistProfileState extends State<ArtistProfile> {
                       Padding(
                         padding: const EdgeInsets.only(left: 4, right: 15, bottom: 25),
                         child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => booking_artist(
-                                    artist_id: widget.artist_id,
-                                    isteam: widget.isteam
-                                ),
-                              ),
-                            );
+                          onPressed: ()  async{
+                            String? isSignedUp=await storage.read(key: 'user_signup');
+                       print('mohit is cool $isSignedUp');
+                        if(isSignedUp=='true') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  booking_artist(
+                                      artist_id: widget.artist_id,
+                                      isteam: widget.isteam
+                                  ),
+                            ),
+                          );
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PhoneNumberInputScreen(
+                                      artist_id: widget.artist_id,
+                                      isteam: widget.isteam
+                                  ),
+                            ),
+                          );
+                        }
                           },
                           style: ElevatedButton.styleFrom(
                             padding: EdgeInsets.zero,  // Remove default padding to apply gradient correctly
@@ -903,6 +951,38 @@ class _ArtistProfileState extends State<ArtistProfile> {
                             ],
                           ),
                           SizedBox(height: 10.0*fem),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Icon on the left
+                              Icon(
+                                Icons.location_on_outlined, // Use any icon that fits your design
+                                size: 24.0,
+                                color: Colors.grey, // Adjust color to match your theme
+                              ),
+                              SizedBox(width: 8.0), // Space between icon and text
+                              // Subheading for Experience
+                              Text(
+                                'Base Location: ',
+                                style: TextStyle(
+                                  fontSize: 18.0 * fem,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(width: 8.0),
+                              // Display Experience from backend
+                              Expanded( // Ensures proper wrapping of text
+                                child: Text(
+                                  artist_address ?? '',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w400,
+                                    fontSize: 17.0,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 10.0*fem),
 
                           // Row for Sound System
                           Row(
@@ -1017,6 +1097,8 @@ class _ArtistProfileState extends State<ArtistProfile> {
                                   MaterialPageRoute(
                                     builder: (context) => FullScreenView(
                                       imagePath: imagePathsFromBackend[index],
+                                      allImages: imagePathsFromBackend,
+                                      initialIndex: index,
                                     ),
                                   ),
                                 );
@@ -1080,6 +1162,9 @@ class _ArtistProfileState extends State<ArtistProfile> {
                         if (index < VideoPathsFromBackend.length) {
                           return CarouselVideoItem(
                             videoUrl: VideoPathsFromBackend[index],
+                            thumbnailUrl: index < thumbnailPathsFromBackend.length
+                                ? thumbnailPathsFromBackend[index]
+                                : '',
                             fem: fem,
                           );
                         } else {
@@ -1203,16 +1288,32 @@ class _ArtistProfileState extends State<ArtistProfile> {
                 Padding(
                         padding: EdgeInsets.only(left: 5 * fem, top: 20 * fem, right: 5 * fem, bottom: 45 * fem),
                         child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => booking_artist(
-                                  artist_id: widget.artist_id,
-                                  isteam: widget.isteam,
+                          onPressed: ()  async{
+                            String? isSignedUp=await storage.read(key: 'user_signup');
+                            print('mohit is cool $isSignedUp');
+                            if(isSignedUp =='true') {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      booking_artist(
+                                          artist_id: widget.artist_id,
+                                          isteam: widget.isteam
+                                      ),
                                 ),
-                              ),
-                            );
+                              );
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      PhoneNumberInputScreen(
+                                          artist_id: widget.artist_id,
+                                          isteam: widget.isteam
+                                      ),
+                                ),
+                              );
+                            }
                           },
                           style: ElevatedButton.styleFrom(
                             padding: EdgeInsets.zero, // Removed default padding to apply gradient correctly
@@ -1263,251 +1364,629 @@ class _ArtistProfileState extends State<ArtistProfile> {
 }
 
 // Fullscreen view for images
-class FullScreenView extends StatelessWidget {
+class FullScreenView extends StatefulWidget {
   final String imagePath;
+  final List<String> allImages;
+  final int initialIndex;
 
-  FullScreenView({required this.imagePath});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Full Screen'),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black), // Back arrow icon
-          onPressed: () {
-            Navigator.pop(context); // Navigate back when pressed
-          },
-        ),
-      ),
-      body: Center(
-        child: GestureDetector(
-          onTap: () {
-
-          },
-          child: Image.network(imagePath), // Use Image.network for network images
-        ),
-      ),
-    );
-  }
-}
-
-
-
-class VideoPlayerWidget extends StatefulWidget {
-  final String url;
-  final bool autoPlay;
-  final bool isCarouselMode;
-  final double aspectRatio;
-
-  const VideoPlayerWidget({
-    Key? key,
-    required this.url,
-    this.autoPlay = false,
-    this.isCarouselMode = false,
-    this.aspectRatio = 16 / 9,
-  }) : super(key: key);
+  FullScreenView({
+    required this.imagePath,
+    required this.allImages,
+    required this.initialIndex,
+  });
 
   @override
-  VideoPlayerWidgetState createState() => VideoPlayerWidgetState();
+  _FullScreenViewState createState() => _FullScreenViewState();
 }
 
-class VideoPlayerWidgetState extends State<VideoPlayerWidget> {
-  late VideoPlayerController videoPlayerController;
-  ChewieController? chewieController;
-  YoutubePlayerController? youtubePlayerController;
-  bool isYouTube = false;
+class _FullScreenViewState extends State<FullScreenView> {
+  late PageController _pageController;
+  late int currentIndex;
 
   @override
   void initState() {
     super.initState();
-    isYouTube = YoutubePlayer.convertUrlToId(widget.url) != null;
-    initializePlayer();
-  }
-
-  void initializePlayer() {
-    if (isYouTube) {
-      youtubePlayerController = YoutubePlayerController(
-        initialVideoId: YoutubePlayer.convertUrlToId(widget.url)!,
-        flags: YoutubePlayerFlags(
-          autoPlay: widget.autoPlay,
-          mute: widget.isCarouselMode,
-          disableDragSeek: widget.isCarouselMode, // Disable seeking in carousel
-          enableCaption: !widget.isCarouselMode,
-        ),
-      );
-    } else {
-      videoPlayerController = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..initialize().then((_) {
-          setState(() {
-            chewieController = ChewieController(
-              videoPlayerController: videoPlayerController,
-              aspectRatio: widget.aspectRatio,
-              autoPlay: widget.autoPlay,
-              looping: false,
-              showControls: !widget.isCarouselMode,
-              placeholder: const Center(child: CircularProgressIndicator()),
-              allowMuting: true,
-            );
-          });
-        });
-    }
+    currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: currentIndex);
   }
 
   @override
   void dispose() {
-    if (!isYouTube) {
-      videoPlayerController.dispose();
-      chewieController?.dispose();
-    } else {
-      youtubePlayerController?.dispose();
-    }
+    _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: widget.aspectRatio,
-      child: Container(
-        color: Colors.black,
-        child: widget.isCarouselMode
-            ? AbsorbPointer(  // Prevent video controls in carousel mode
-          child: _buildPlayer(),
-        )
-            : _buildPlayer(),
-      ),
-    );
-  }
-
-  Widget _buildPlayer() {
-    if (isYouTube && youtubePlayerController != null) {
-      return YoutubePlayer(
-        controller: youtubePlayerController!,
-        showVideoProgressIndicator: !widget.isCarouselMode,
-      );
-    } else if (chewieController != null) {
-      return Chewie(
-        controller: chewieController!,
-      );
-    } else {
-      return const Center(child: CircularProgressIndicator());
-    }
-  }
-}
-
-// Modified video carousel item
-class CarouselVideoItem extends StatelessWidget {
-  final String videoUrl;
-  final double fem;
-
-  const CarouselVideoItem({
-    Key? key,
-    required this.videoUrl,
-    required this.fem,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        // Navigate to full screen for both YouTube and local videos
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => FullScreenVideoView(
-              videoUrl: videoUrl,
-            ),
-          ),
-        );
-      },
-      child: Container(
-        width: 170 * fem,
-        margin: EdgeInsets.symmetric(horizontal: 5.0 * fem),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(9 * fem),
-          child: VideoPlayerWidget(
-            url: videoUrl,
-            isCarouselMode: true,
-            autoPlay: false,
-            aspectRatio: 16 / 9,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
-// FullScreenVideoView.dart
-class FullScreenVideoView extends StatelessWidget {
-  final String videoUrl;
-
-  const FullScreenVideoView({
-    Key? key,
-    required this.videoUrl,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Full Screen Video'),
+        backgroundColor: Colors.black,
+        title: Text('${currentIndex + 1}/${widget.allImages.length}',
+            style: TextStyle(color: Colors.white)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back ,  color: Colors.black),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            Navigator.pop(context);
+          },
         ),
       ),
-      body: Center(
-        child: VideoPlayerWidget(
-          url: videoUrl,
-          isCarouselMode: false,
-          autoPlay: true,
-        ),
-      ),
-    );
-  }
-}
-
-// VideoCarousel.dart
-class VideoCarousel extends StatelessWidget {
-  final List<String> VideoPathsFromBackend;
-  final double fem;
-
-  const VideoCarousel({
-    Key? key,
-    required this.VideoPathsFromBackend,
-    required this.fem,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 200 * fem,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: VideoPathsFromBackend.length,
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: widget.allImages.length,
+        onPageChanged: (index) {
+          setState(() {
+            currentIndex = index;
+          });
+        },
         itemBuilder: (context, index) {
-          if (index < VideoPathsFromBackend.length) {
-            return CarouselVideoItem(
-              videoUrl: VideoPathsFromBackend[index],
-              fem: fem,
-            );
-          } else {
-            return Container(
-              width: 160 * fem,
-              margin: EdgeInsets.symmetric(horizontal: 5.5 * fem),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(9 * fem),
-                color: Colors.grey[200],
+          return InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 3.0,
+            child: Center(
+              child: Image.network(
+                widget.allImages[index],
+                fit: BoxFit.contain,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Center(
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
+                          loadingProgress.expectedTotalBytes!
+                          : null,
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error, color: Colors.red, size: 48),
+                        SizedBox(height: 8),
+                        Text('Image failed to load',
+                            style: TextStyle(color: Colors.white)),
+                      ],
+                    ),
+                  );
+                },
               ),
-            );
-          }
+            ),
+          );
         },
       ),
     );
   }
 }
+
+
+
+class VideoThumbnail extends StatelessWidget {
+  final String videoUrl;
+  final String thumbnailUrl;
+  final double fem;
+  final VoidCallback onTap;
+
+  const VideoThumbnail({
+    Key? key,
+    required this.videoUrl,
+    required this.thumbnailUrl,
+    required this.fem,
+    required this.onTap,
+  }) : super(key: key);
+
+  // Extract YouTube video ID
+  String? getYoutubeId(String url) {
+    return YoutubePlayer.convertUrlToId(url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Check if this is a YouTube video
+    final youtubeId = getYoutubeId(videoUrl);
+    final isYouTube = youtubeId != null;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 170 * fem,
+        margin: EdgeInsets.symmetric(horizontal: 5.0 * fem),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(9 * fem),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // For YouTube videos, use YouTube thumbnail
+              if (isYouTube)
+                Image.network(
+                  'https://img.youtube.com/vi/$youtubeId/0.jpg',
+                  fit: BoxFit.cover,
+                  height: double.infinity,
+                  width: double.infinity,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: Colors.black87,
+                      height: double.infinity,
+                      width: double.infinity,
+                    );
+                  },
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Container(
+                      color: Colors.black54,
+                      height: double.infinity,
+                      width: double.infinity,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                              : null,
+                        ),
+                      ),
+                    );
+                  },
+                )
+              // For non-YouTube videos, use provided thumbnail or fallback
+              else if (thumbnailUrl.isNotEmpty)
+                Image.network(
+                  thumbnailUrl,
+                  fit: BoxFit.cover,
+                  height: double.infinity,
+                  width: double.infinity,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: Colors.black87,
+                      height: double.infinity,
+                      width: double.infinity,
+                    );
+                  },
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Container(
+                      color: Colors.black54,
+                      height: double.infinity,
+                      width: double.infinity,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                              : null,
+                        ),
+                      ),
+                    );
+                  },
+                )
+              else
+                Container(
+                  color: Colors.black87,
+                  height: double.infinity,
+                  width: double.infinity,
+                ),
+
+              // Play icon
+              Icon(
+                Icons.play_circle_outline,
+                color: Colors.white,
+                size: 40 * fem,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+// // Improved CarouselVideoItem with lazy loading
+class CarouselVideoItem extends StatefulWidget {
+  final String videoUrl;
+  final String thumbnailUrl;
+  final double fem;
+
+  const CarouselVideoItem({
+    Key? key,
+    required this.videoUrl,
+    required this.thumbnailUrl,
+    required this.fem,
+  }) : super(key: key);
+
+  @override
+  CarouselVideoItemState createState() => CarouselVideoItemState();
+}
+
+// Update the CarouselVideoItem's onTap method to pass all required data
+class CarouselVideoItemState extends State<CarouselVideoItem> {
+  bool isVideoInitialized = false;
+  late VideoPlayerController videoController;
+  bool isVisible = false;
+
+  @override
+  void dispose() {
+    if (isVideoInitialized) {
+      videoController.dispose();
+    }
+    super.dispose();
+  }
+
+  void _initializeVideo() {
+    // Only initialize if not already initialized
+    if (!isVideoInitialized) {
+      setState(() {
+        isVideoInitialized = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return VideoThumbnail(
+      videoUrl: widget.videoUrl,
+      thumbnailUrl: widget.thumbnailUrl,
+      fem: widget.fem,
+      onTap: () {
+        // Get the VideoList parent widget's data
+        // Since we can't directly access parent widget's state, we'll use a more direct approach
+
+        // This code assumes we're in a ListView.builder context
+        // We'll need to gather this data from the parent widget
+
+        // Find the nearest ancestor that contains the ListView.builder
+        final parentContext = context.findAncestorWidgetOfExactType<ListView>();
+
+        // Get the data from the parent context
+        // Since we can't directly access the VideoPathsFromBackend and thumbnailPathsFromBackend,
+        // we'll pass the current video and get the adjacent videos from the parent
+
+        // Here's a simpler approach that doesn't rely on external variables:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FullScreenVideoView(
+              videoUrl: widget.videoUrl,
+              allVideos: _getAdjacentVideos(context),
+              allThumbnails: _getAdjacentThumbnails(context),
+              initialIndex: 0, // Current video will be at index 0
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Helper method to get adjacent videos
+  List<String> _getAdjacentVideos(BuildContext context) {
+    // This is a simplified approach
+    // In a real-world scenario, you'd have a more robust way to get these values
+
+    // For now, we'll just return the current video URL as a single-item list
+    // This will still allow the carousel to work, but with only one video
+    return [widget.videoUrl];
+  }
+
+  // Helper method to get adjacent thumbnails
+  List<String> _getAdjacentThumbnails(BuildContext context) {
+    // Similar to above, this is a simplified approach
+    return [widget.thumbnailUrl];
+  }
+}
+
+
+
+// Improved FullScreenVideoView with carousel functionality and landscape mode support
+class FullScreenVideoView extends StatefulWidget {
+  final String videoUrl;
+  final List<String> allVideos;
+  final List<String> allThumbnails;
+  final int initialIndex;
+
+  const FullScreenVideoView({
+    Key? key,
+    required this.videoUrl,
+    required this.allVideos,
+    required this.allThumbnails,
+    required this.initialIndex,
+  }) : super(key: key);
+
+  @override
+  FullScreenVideoViewState createState() => FullScreenVideoViewState();
+}
+
+class FullScreenVideoViewState extends State<FullScreenVideoView> {
+  late PageController _pageController;
+  late int currentIndex;
+
+  // Map to store controllers for each video
+  final Map<int, VideoPlayerController> videoControllers = {};
+  final Map<int, ChewieController?> chewieControllers = {};
+  final Map<int, YoutubePlayerController?> youtubeControllers = {};
+  final Map<int, bool> initializedStates = {};
+
+  // Flag to track if we're in "virtual" landscape mode
+  bool isVirtualLandscape = true;
+
+  @override
+  void initState() {
+    super.initState();
+    currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: currentIndex);
+
+    // Initialize the current video
+    initializeVideo(currentIndex);
+
+    // Pre-initialize the next video if it exists
+    if (currentIndex + 1 < widget.allVideos.length) {
+      initializeVideo(currentIndex + 1);
+    }
+
+    // Pre-initialize the previous video if it exists
+    if (currentIndex - 1 >= 0) {
+      initializeVideo(currentIndex - 1);
+    }
+  }
+
+  bool isYouTube(String url) {
+    return YoutubePlayer.convertUrlToId(url) != null;
+  }
+
+  void initializeVideo(int index) {
+    if (initializedStates[index] == true) return;
+
+    final String videoUrl = widget.allVideos[index];
+    final bool isYoutubeVideo = isYouTube(videoUrl);
+
+    if (isYoutubeVideo) {
+      youtubeControllers[index] = YoutubePlayerController(
+        initialVideoId: YoutubePlayer.convertUrlToId(videoUrl)!,
+        flags: YoutubePlayerFlags(
+          autoPlay: index == widget.initialIndex,
+          mute: false,
+          forceHD: true,
+        ),
+      );
+      initializedStates[index] = true;
+    } else {
+      videoControllers[index] = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+
+      videoControllers[index]!.initialize().then((_) {
+        if (mounted) {
+          setState(() {
+            chewieControllers[index] = ChewieController(
+              videoPlayerController: videoControllers[index]!,
+              aspectRatio: videoControllers[index]!.value.aspectRatio,
+              autoPlay: index == currentIndex,
+              looping: false,
+              allowMuting: true,
+              allowPlaybackSpeedChanging: true,
+              allowFullScreen: false, // We'll handle our own fullscreen mode
+            );
+            initializedStates[index] = true;
+          });
+        }
+      }).catchError((error) {
+        print("Error initializing video at index $index: $error");
+        initializedStates[index] = false;
+      });
+    }
+  }
+
+  void pauseAllVideosExcept(int activeIndex) {
+    videoControllers.forEach((index, controller) {
+      if (index != activeIndex && controller.value.isPlaying) {
+        controller.pause();
+      }
+    });
+
+    youtubeControllers.forEach((index, controller) {
+      if (index != activeIndex && controller != null) {
+        controller.pause();
+      }
+    });
+  }
+
+  void handlePageChange(int newIndex) {
+    setState(() {
+      currentIndex = newIndex;
+    });
+
+    // Pause all other videos
+    pauseAllVideosExcept(newIndex);
+
+    // Initialize the next video if it exists and hasn't been initialized yet
+    if (newIndex + 1 < widget.allVideos.length && initializedStates[newIndex + 1] != true) {
+      initializeVideo(newIndex + 1);
+    }
+
+    // Initialize the previous video if it exists and hasn't been initialized yet
+    if (newIndex - 1 >= 0 && initializedStates[newIndex - 1] != true) {
+      initializeVideo(newIndex - 1);
+    }
+
+    // Play the current video if it's initialized
+    if (initializedStates[newIndex] == true) {
+      if (isYouTube(widget.allVideos[newIndex])) {
+        youtubeControllers[newIndex]?.play();
+      } else if (chewieControllers[newIndex] != null) {
+        videoControllers[newIndex]?.play();
+      }
+    }
+  }
+
+  void toggleVirtualLandscape() {
+    setState(() {
+      isVirtualLandscape = !isVirtualLandscape;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+
+    // Dispose all controllers
+    videoControllers.forEach((index, controller) {
+      controller.dispose();
+    });
+
+    chewieControllers.forEach((index, controller) {
+      controller?.dispose();
+    });
+
+    youtubeControllers.forEach((index, controller) {
+      controller?.dispose();
+    });
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: isVirtualLandscape
+          ? null  // Hide app bar in landscape mode
+          : AppBar(
+        backgroundColor: Colors.transparent,
+        iconTheme: IconThemeData(color: Colors.white),
+        title: Text(
+          '${currentIndex + 1}/${widget.allVideos.length}',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // This is the main video container that rotates
+            Center(
+              child: isVirtualLandscape
+                  ? RotatedBox(
+                quarterTurns: 1,  // Rotate 90 degrees clockwise
+                child: Container(
+                  width: screenHeight,  // Swap width and height
+                  height: screenWidth,
+                  child: _buildVideoPlayer(),
+                ),
+              )
+                  : _buildVideoPlayer(),
+            ),
+            // Rotation toggle button
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                icon: Icon(
+                  isVirtualLandscape ? Icons.screen_rotation : Icons.stay_current_portrait,
+                  color: Colors.white,
+                ),
+                onPressed: toggleVirtualLandscape,
+              ),
+            ),
+            // Back button when in landscape mode (app bar is hidden)
+            if (isVirtualLandscape)
+              Positioned(
+                top: 16,
+                left: 16,
+                child: IconButton(
+                  icon: Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoPlayer() {
+    return PageView.builder(
+      controller: _pageController,
+      itemCount: widget.allVideos.length,
+      onPageChanged: handlePageChange,
+      scrollDirection: isVirtualLandscape ? Axis.vertical : Axis.horizontal,  // Changed to Axis.vertical and Axis.horizontal
+      itemBuilder: (context, index) {
+        final bool isYoutubeVideo = isYouTube(widget.allVideos[index]);
+        final bool isInitialized = initializedStates[index] == true;
+
+        // If video is not initialized, show thumbnail with loading indicator
+        if (!isInitialized) {
+          return Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Show thumbnail as background while loading
+                if (index < widget.allThumbnails.length && widget.allThumbnails[index].isNotEmpty)
+                  Image.network(
+                    widget.allThumbnails[index],
+                    fit: BoxFit.contain,
+                    width: double.infinity,
+                    height: double.infinity,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(color: Colors.black);
+                    },
+                  ),
+                CircularProgressIndicator(color: Colors.white),
+              ],
+            ),
+          );
+        }
+
+        // Show the video player
+        return Center(
+          child: isYoutubeVideo
+              ? YoutubePlayer(controller: youtubeControllers[index]!)
+              : Chewie(controller: chewieControllers[index]!),
+        );
+      },
+    );
+  }
+}
+
+
+// // VideoCarousel.dart
+// class VideoCarousel extends StatelessWidget {
+//   final List<String> VideoPathsFromBackend;
+//   final double fem;
+//
+//   const VideoCarousel({
+//     Key? key,
+//     required this.VideoPathsFromBackend,
+//     required this.fem,
+//   }) : super(key: key);
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return SizedBox(
+//       height: 200 * fem,
+//       child: ListView.builder(
+//         scrollDirection: Axis.horizontal,
+//         itemCount: VideoPathsFromBackend.length,
+//         itemBuilder: (context, index) {
+//           if (index < VideoPathsFromBackend.length) {
+//             return CarouselVideoItem(
+//               videoUrl: VideoPathsFromBackend[index],
+//               fem: fem,
+//             );
+//           } else {
+//             return Container(
+//               width: 160 * fem,
+//               margin: EdgeInsets.symmetric(horizontal: 5.5 * fem),
+//               decoration: BoxDecoration(
+//                 borderRadius: BorderRadius.circular(9 * fem),
+//                 color: Colors.grey[200],
+//               ),
+//             );
+//           }
+//         },
+//       ),
+//     );
+//   }
+// }
 
 
 
@@ -2002,7 +2481,18 @@ class FullScreenMediaPage extends StatelessWidget {
         )
             : AspectRatio(
           aspectRatio: 16 / 9,
-          child: VideoPlayerWidget(url: mediaUrl), // Assuming you have a VideoPlayerWidget
+          child: VideoThumbnail(videoUrl: mediaUrl,
+            fem: MediaQuery.of(context).size.width / 390,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => FullScreenVideoView(
+                    videoUrl: mediaUrl, allVideos: [], allThumbnails: [], initialIndex:0,
+                  ),
+                ),
+              );
+            }, thumbnailUrl: '',), // Assuming you have a VideoPlayerWidget
         ),
       ),
     );

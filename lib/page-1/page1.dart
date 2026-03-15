@@ -4,6 +4,8 @@ import 'package:video_player/video_player.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:test1/page-1/phone_varification.dart';
 
+import 'loc_service_ui.dart';
+
 class Scene1 extends StatefulWidget {
   const Scene1({Key? key}) : super(key: key);
 
@@ -121,7 +123,7 @@ class _Scene1State extends State<Scene1> {
                           child: ElevatedButton(
                             onPressed: () {
                               saveSelectedValue('hire');
-                              navigateToNextPage(PhoneNumberInputScreen());
+                              navigateToNextPage(ServiceCheckerPage());
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
@@ -148,7 +150,7 @@ class _Scene1State extends State<Scene1> {
                           ),
                         ),
 
-                        SizedBox(height: 18 * fem),
+                        SizedBox(height: 26 * fem),
 
                         // I'm a Solo Artist Button
                         Container(

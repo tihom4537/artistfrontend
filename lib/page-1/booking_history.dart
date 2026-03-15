@@ -209,15 +209,15 @@ class _booking_historyState extends State<booking_history>{
                     ),
                   ),
                   SizedBox(height: 8),
-                  Text(
-                    'Rating by the Host: $rating',
-                    style: GoogleFonts.epilogue(
-                      fontWeight: FontWeight.w400,
-                      fontSize: 14,
-                      height: 1.5,
-                      color: Color(0xFF9494C7),
-                    ),
-                  ),
+                  // Text(
+                  //   'Rating by the Host: $rating',
+                  //   style: GoogleFonts.epilogue(
+                  //     fontWeight: FontWeight.w400,
+                  //     fontSize: 14,
+                  //     height: 1.5,
+                  //     color: Color(0xFF9494C7),
+                  //   ),
+                  // ),
 
                       ],
                     )

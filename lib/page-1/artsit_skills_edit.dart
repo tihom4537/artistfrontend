@@ -19,12 +19,27 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
   TextEditingController _hourlyPriceController = TextEditingController();
   TextEditingController _messageController = TextEditingController();
   TextEditingController _teamExperienceController= TextEditingController();
-
+  TextEditingController _yearsController=TextEditingController();
+  TextEditingController _pastController=TextEditingController();
   bool isTeam = false; // Default value
+  late List<String> currentSubSkills;
+
 
 
   String _selectedSkill = ''; // Variable to store the selected skill
-  List<String> _skills = ['Musician', 'Comedian', 'Visual Artist', 'Dancer', 'Chef', 'Magician'];
+  List<String> _skills = [
+    'Singer',
+    'Instrumentalist',
+    'DJ',
+    'Dancer',
+    'Chef',
+    'Magician',
+    'Sketch Artist',
+    'Stand-Up Comedian',
+    'Anchor/MC',
+    'Photographer',
+    'Kids Entertainer'
+  ];
 
   // List of skills
   String _selectedSubSkill = ''; // Variable to store the selected sub-skill
@@ -101,13 +116,27 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
         // Update text controllers with fetched data
         setState(() {
           _experienceController.text = userData['data']['attributes']['about_yourself'] ?? '';
-          _hourlyPriceController.text = (userData['data']['attributes']['price_per_hour']).toString() ?? '';
+          _hourlyPriceController.text = (userData['data']['attributes']['original_price_per_hour']).toString() ?? '';
           _messageController.text = userData['data']['attributes']['special_message'] ?? '';
           _selectedSkill = userData['data']['attributes']['skill_category'] ?? '';
           _selectedSubSkill= userData['data']['attributes']['skills'] ?? '';
           _teamExperienceController.text = userData['data']['attributes']['about_team'] ?? '';
           // _pinCodeController.text = userData['data']['attributes']['pin'] ?? '';
         });
+        bool useAboutController= _teamExperienceController.text.isNotEmpty;
+
+        TextEditingController? selectedController =
+        useAboutController ? _teamExperienceController : _experienceController;
+       // Assuming the text follows the pattern "X years, Y"
+        String text =  selectedController?.text ?? '';
+        List<String> parts = text.split(',');
+
+// Extract years of experience
+        _yearsController.text = parts[0].trim(); // "5 years"
+        // int yearsOfExperience = int.parse(yearsText.split(' ')[0]); // 5
+
+// Extract number of bookings
+        _pastController.text = (parts[1].trim()); // 8
 
         // // After setting the state, you can call the _updateSubSkills function if needed
         _updateSubSkills(_selectedSkill);
@@ -124,6 +153,8 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
     super.initState();
     _selectedSkill = _skills.first; // Initialize selected skill with the first item in the list
     _updateSubSkills(_selectedSkill); // Update sub-skills based on the selected skill
+    // First, let's split the subskills into a list when we receive them
+    currentSubSkills = _selectedSubSkill?.split(',').map((e) => e.trim()).toList() ?? [];
     // _selectedSubSkill = _subSkills.first;
     fetchArtistSkillInformation();
   }
@@ -132,21 +163,45 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
     setState(() {
       _subSkills.clear(); // Clear the previous sub-skills
       switch (skill) {
-        case 'Musician':
-          _subSkills.addAll(['Guitar', 'Piano', 'Violin']);
+        case 'Singer':
+          _subSkills.addAll(['Punjabi', 'Bollywood','Devotional' 'Ghazal/Sufi','Indie/Pop','English Covers']);
           break;
-        case 'Comedian':
-          _subSkills.addAll(['Stand-up', 'Impersonation', 'Sketch']);
+        case 'Instrumentalist':
+          _subSkills.addAll(['Tabla Player','Sitarist', 'Violinist', 'Guitarist','Dhol Player','Sexophone Player','Harmonium Player','Piano Player','Electronic Keyboard','Harmonica']);
           break;
-        case 'Visual Artist':
-          _subSkills.addAll(['Painting', 'Sculpture', 'Drawing']);
+        case 'DJ':
+          _subSkills.addAll(['House','Techno','EDM','Hip Hop','Retro','Punjabi','Wedding DJ']);
         case 'Dancer':
-          _subSkills.addAll(['hip-hop','freestyle']);
+          _subSkills.addAll(['Bhangra', 'Giddha','Nati', 'Fusion','Classical','Contemporary','Hip Hop',]);
+          break;
+        case 'Chef':
+          _subSkills.addAll(['Punjabi Cuisine', 'North Indian', 'Fusion Food','Chinese','Italian','Mexican','Continental','Thai Cuisine','Japanese','Dessert Chef']);
+          break;
+        case 'Magician':
+          _subSkills.addAll(['Stage Magician', 'Close-Up Magician', 'Mentalist']);
+          break;
+        case 'Sketch Artist':
+          _subSkills.addAll(['Portrait Artist','Live Painting Artist','Caricature','Henna Artist']);
+          break;
+        case 'Stand-Up':
+          _subSkills.addAll(['Mimicry Artist','Roast Comedy','Family Friendly','Punjabi Stand-Up']);
+          break;
+        case 'Anchor/MC':
+          _subSkills.addAll(['Wedding Anchor', 'Corporate Event Host','Emcees','Emcees for Kids Event']);
+          break;
+        case 'Photographer':
+          _subSkills.addAll(['Wedding','Event','Short film Creator']);
+          break;
+        case 'Kids Entertainer':
+          _subSkills.addAll(['Clown','Puppet Shows']);
           break;
       }
       _selectedSubSkill = _subSkills.first; // Initialize selected sub-skill with the first item in the list
     });
   }
+
+
+
 
 
 
@@ -157,12 +212,11 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
     double fem = MediaQuery.of(context).size.width / baseWidth;
     double ffem = fem * 0.97;
 
-    bool useAboutController= _teamExperienceController.text.isNotEmpty;
 
-    TextEditingController? selectedController =
-    useAboutController ? _teamExperienceController : _experienceController;
     // if (_getKind()=='team');
 
+
+//
     // Call the function to check the team
     checkTeam();
 
@@ -207,82 +261,9 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              margin: EdgeInsets.fromLTRB(0 * fem, 0 * fem, 0 * fem, 8 * fem),
-                              child: Text(
-                                'Your Skills',
-                                style: SafeGoogleFont(
-                                  'Be Vietnam Pro',
-                                  fontSize: 18 * ffem,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.5 * ffem / fem,
-                                  color: Color(0xff1e0a11),
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: double.infinity,
-                              height: 60 * fem,
-                              child: DropdownButtonFormField<String>(
-                                value: _selectedSkill,
-                                items: _skills.map((String skill) {
-                                  return DropdownMenuItem<String>(
-                                    value: skill,
-                                    child: Text(skill),
-                                  );
-                                }).toList(),
-                                onChanged: (String? value) {
-                                  setState(() {
-                                    _selectedSkill = value!;
-                                    _updateSubSkills(_selectedSkill); // Update sub-skills based on the selected skill
-                                  });
-                                },
-                                decoration: InputDecoration(
-                                  hintText: 'Choose Skill',
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12 * fem),
-                                    borderSide: BorderSide(width: 1.25, color: Color(0xffeac6d3)),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12 * fem),
-                                    borderSide: BorderSide(width: 1.25, color: Color(0xffe5195e)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              height: 14 * fem,
-                            ),
-                            if (!isTeam) // Only show the Sub-Skill field if it's not a team
-                              Container(
-                                width: double.infinity,
-                                height: 60 * fem,
-                                child: DropdownButtonFormField<String>(
-                                  value: _selectedSubSkill,
-                                  items: _subSkills.map((String subSkill) {
-                                    return DropdownMenuItem<String>(
-                                      value: subSkill,
-                                      child: Text(subSkill),
-                                    );
-                                  }).toList(),
-                                  onChanged: (String? value) {
-                                    setState(() {
-                                      _selectedSubSkill = value!;
-                                    });
-                                  },
-                                  decoration: InputDecoration(
-                                    hintText: 'Sub-Skill',
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12 * fem),
-                                      borderSide: BorderSide(width: 1.25, color: Color(0xffeac6d3)),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12 * fem),
-                                      borderSide: BorderSide(width: 1.25, color: Color(0xffe5195e)),
-                                    ),
-                                  ),
-                                ),
-                              ),
+
+                            // Only show the Sub-Skill field if it's not a team
+
                           ],
                         ),
                       ),
@@ -312,7 +293,7 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
                               // Adjusted height to match the height of the outer container
                               height: 80 * fem,
                               child: TextField(
-                                controller: selectedController,
+                                controller: _yearsController,
                                 maxLines: null,
                                 decoration: InputDecoration(
                                   hintText: 'Summary of your experience',
@@ -327,6 +308,43 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
                                 ),
                               ),
                             ),
+                            Container(
+                              margin: EdgeInsets.fromLTRB(0 * fem, 0 * fem, 0 * fem, 9 * fem),
+                              child: Text(
+                                'No of Previous Booking ',
+                                style: SafeGoogleFont(
+                                  'Plus Jakarta Sans',
+                                  fontSize: 18 * ffem,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.5 * ffem / fem,
+                                  color: Color(0xff1e0a11),
+                                ),
+                              ),
+                            ),
+                            Container(
+
+                              width: double.infinity,
+                              // Adjusted height to match the height of the outer container
+                              height: 60 * fem,
+
+                              child: TextField(
+                                controller: _pastController,
+                                decoration: InputDecoration(
+                                  hintText: 'Total no of bookings handled before?',
+                                  hintStyle: TextStyle(color:  Color(0xFF9E9EB8)),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10 * fem),
+                                    borderSide: BorderSide(width: 1.25, color:Color(0xFF9E9EB8),),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10 * fem),
+                                    borderSide: BorderSide(width: 1.25, color: Colors.white ),
+                                  ),
+                                ),
+                                style: TextStyle(color: Colors.black, fontSize: 16),
+                              ),
+                            ),
+
                           ],
                         ),
                       ),
@@ -522,7 +540,7 @@ class _ArtistCredentials33State extends State<ArtistCredentials33> {
     }
     // Prepare data to send to the backend
     Map<String, dynamic> userData = {
-      'about_yourself': _experienceController.text,
+      'about_yourself': '${_yearsController.text},${_pastController.text}',
       'price_per_hour': _hourlyPriceController.text,
       'special_message': _messageController.text,
       'skill_category': _selectedSkill,

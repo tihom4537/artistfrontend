@@ -1,14 +1,20 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:test1/page-1/team1.dart';
-import 'package:test1/page-1/team2.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:test1/page-1/TeamRegistration/team1.dart';
+import 'package:test1/page-1/TeamRegistration/team2.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import '../utils.dart';
-import 'location_service.dart';
-
-import 'location_service.dart';
+import '../../utils.dart';
+import '../location_service.dart';
+import 'package:image/image.dart' as img;
+import 'package:path/path.dart' as path;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'dart:convert';
+import '../location_service.dart';
+import '../../config.dart';
+import 'package:http/http.dart' as http;
 
 class team_info extends StatefulWidget {
   @override
@@ -23,13 +29,13 @@ class _artist_credState extends State<team_info> {
 
   final List<String> _cities = ['Chandigarh (Tricity)', 'Delhi', 'Mumbai', 'Bangalore','Gurugram'];
   final List<String> _selectedCities = [];
-
+  final storage = FlutterSecureStorage();
   double? _latitude;
   double? _longitude;
   late Position _currentPosition;
   bool isLoading = false;
   String? _address;
-
+  List<String> _tempFilePaths = [];
   Color _nameBorderColor = Color(0xffeac6d3);
   Color _phoneBorderColor = Color(0xffeac6d3);
   Color _addressBorderColor = Color(0xffeac6d3);
@@ -53,6 +59,16 @@ class _artist_credState extends State<team_info> {
 
   }
 
+  @override
+  void dispose() {
+    // Cleanup temp files when widget is disposed
+    // _cleanupTempFiles();
+    super.dispose();
+  }
+
+  Future<String?> _getPhoneNumber() async {
+    return await storage.read(key:'phone_number'); // Assuming you stored the token with key 'token'
+  }
 
 
 
@@ -362,23 +378,24 @@ class _artist_credState extends State<team_info> {
                               ),
                             );
                           } else {
+
+                            bool wait = await _sendDataToBackend();
+
+                            if (wait) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(builder: (context) => team2signup(
                                 profilePhoto: _imageFile,) ),
                             );
-                            // Store _ageController.text using SharedPreferences
-                            SharedPreferences prefs = await SharedPreferences.getInstance();
-                            prefs.setString('alt_phone_number', _alternatephoneController.text);
-                            prefs.setString('name',_nameController.text);
-                            // prefs.setString('phone_number',_phoneController.text);
-                            prefs.setString('address',_selectedCities.join(','));
-                            prefs.setString('profile_photo', _imageFile!.path);
-                            prefs.setDouble('latitude',_latitude!);
-                            prefs.setDouble('longitude',_longitude!);
+                            }else{
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Data not sent to backend'),
+                                ),
+                              );
+                            }
 
-                            // String artist_name = _nameController.text;
-                            // print('name of artist= $artist_name ');
+
                           }
                         },
                         style: ElevatedButton.styleFrom(
@@ -434,16 +451,81 @@ class _artist_credState extends State<team_info> {
   }
 
 
+
+  Future<bool> _sendDataToBackend() async {
+    // String? profilePhotoPath = widget.profilePhoto?.path;
+    String? phoneNumber = await _getPhoneNumber();
+
+    try {
+
+      Map<String, dynamic> artistData = {
+        'team_name':_nameController.text,
+        'phone_number': phoneNumber!,
+        'address':_selectedCities.join(','),
+        'latitude':_latitude!,
+        'longitude':_longitude!,
+        'alt_phone_number': _alternatephoneController.text
+      };
+
+      // Convert data to JSON format
+      String jsonData = json.encode(artistData);
+      print(jsonData);
+
+      // Example URL, replace with your actual API endpoint
+      String apiUrl = '${Config().apiDomain}/artist/team_info';
+
+      // Make POST request to the API
+      var response = await http.post(
+        Uri.parse(apiUrl),
+        headers: <String, String>{
+          'Content-Type': 'application/vnd.api+json',
+          'Accept': 'application/vnd.api+json',
+          // 'Authorization': 'Bearer $token', // Include the token in the header
+        },
+        body: jsonData,
+      );
+
+      // Check if the request was successful (status code 201)
+      if (response.statusCode == 201) {
+        // Data sent successfully, handle response if needed
+        print('Data sent successfully');
+        print('Response: ${response.body}');
+
+        Map<String, dynamic> responseData = jsonDecode(response.body);
+        int id = responseData['id'];
+        await storage.write(key: 'team_id', value: id.toString());
+
+        return true;
+      } else {
+        // Request failed, handle error
+        print('Failed to send data. Status code: ${response.statusCode}');
+        print('Error response: ${response.body}');
+      }
+    } catch (e) {
+      // Handle network errors
+      print('Error sending data: $e');
+    }
+
+    return false;
+  }
+
   Future<void> _getImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
 
-    setState(() {
-      if (pickedFile != null) {
-        _imageFile = File(pickedFile.path);
-      } else {
-        print('No image selected.');
-      }
-    });
+    // Process the image outside of setState
+    if (pickedFile != null) {
+      final File processedImage = File(pickedFile.path);
+      // File processedImage = await ensurePortraitMode(File(pickedFile.path));
+
+      // Then update the state synchronously
+      setState(() {
+        _imageFile = processedImage;
+      });
+    } else {
+      print('No image selected.');
+    }
   }
+
+
 }

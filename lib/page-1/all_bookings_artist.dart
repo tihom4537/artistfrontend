@@ -97,7 +97,7 @@ class _AllBookingsState extends State<AllBookings> {
       List<dynamic> decodedList = json.decode(response.body);
       bookings = decodedList.map((item) => Map<String, dynamic>.from(item)).toList();
       // Define the date format for parsing and formatting
-
+print(decodedList);
 
       for (var booking in bookings) {
         DateTime createdAt = inputFormat.parse(booking['created_at']);
@@ -503,8 +503,8 @@ class _AllBookingsState extends State<AllBookings> {
             child: Text(
               'Bookings',
               style: TextStyle(
-                fontSize: 20 ,
-                fontWeight: FontWeight.w400,
+                fontSize: 22 ,
+                fontWeight: FontWeight.w500,
                 color: Colors.white,
               ),
             ),

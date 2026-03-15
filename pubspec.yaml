@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+1
 
 
 flutter_native_splash:
@@ -47,6 +47,9 @@ dependencies:
 
   flutter:
     sdk: flutter
+      # Add Flutter localization package
+  flutter_localizations:
+   sdk: flutter
 #  razorpay_flutter: 1.3.5
 ##    path: ./razorpay_flutter
 
@@ -57,7 +60,7 @@ dependencies:
   fluttertoast: ^8.0.8
   path_provider: ^2.0.5
   provider: ^6.1.2
-  intl: ^0.17.0
+  intl: ^0.19.0
   video_player: ^2.9.1
   google_api_availability: ^5.0.0
   url_launcher: 6.3.0
@@ -67,6 +70,7 @@ dependencies:
   youtube_player_flutter: ^9.1.1
   flutter_inappwebview: ^6.1.5
   wakelock_plus: ^1.2.10
+  package_info_plus: ^8.1.3
 
 
   # The following adds the Cupertino Icons font to your application.
@@ -87,6 +91,7 @@ dependencies:
   visibility_detector: ^0.4.0+2
   flutter_pannable_rating_bar: ^2.7.2+1
   flutter_native_splash: ^2.4.4
+  image: ^4.5.2
 
 
 
@@ -99,7 +104,7 @@ dev_dependencies:
 flutter_launcher_icons:
     android: "launcher_icon"
     ios: true
-    image_path: "assets/page-1/images/depth-4-frame-0-GGo.png"
+    image_path: "assets/page-1/images/Image 19-01-25 at 7.43 PM 4.jpg"
     min_sdk_android: 21 # android min sdk min:16, default 21
 
 

@@ -61,7 +61,7 @@ class _BottomNavState extends State<BottomNavart> {
                 _currentIndex = index;
               });
             },
-            backgroundColor: Color(0xFF292938),
+            backgroundColor: Colors.black,
             selectedItemColor: Colors.white,
             unselectedItemColor: Color(0xFF9E9EB8),
             showSelectedLabels: true,

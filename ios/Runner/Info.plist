@@ -37,6 +37,10 @@
 		<false/>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
+		<key>UIDeviceFamily</key>
+        <array>
+            <integer>1</integer>
+        </array>
 		<key>LSMinimumSystemVersion</key>
 		<string>12.0</string>
 		<key>NSAccessibilityUsageDescription</key>
@@ -48,16 +52,12 @@
 		</dict>
 		<key>NSAppleEventsUsageDescription</key>
 		<string>Our app needs access to interact with other apps and system features.</string>
-		<key>NSCameraUsageDescription</key>
-		<string>Our app needs access to your camera to take photos.</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>We need your location to autofill your address and check service availability in your region.</string>
+		<string>We need your location to continuously update nearby artists and check service availability, even when the app is running in the background.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>We need your location to provide the best experience.</string>
+		<string>We need access to your location to show nearby artists and to help you fill in your address automatically when booking an artist.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Our app needs access to your photo library to upload photos.</string>
-		<key>NSUserTrackingUsageDescription</key>
-		<string>We need your permission to track usage and show personalized ads.</string>
+		<string>This app requires access to your photos and videos so you can upload them and showcase them within the app for other users to view. </string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UIBackgroundModes</key>
@@ -73,9 +73,7 @@
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
 		</array>
-		<key>UIStatusBarHidden</key>
-		<true/>
-		<key>UIViewControllerBasedStatusBarAppearance</key>
-		<false/>
+		<key>ITSAppUsesNonExemptEncryption</key>
+        <false/>
 	</dict>
 </plist>

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:test1/page-1/booked_artist.dart';
-import 'package:test1/page-1/dmeo.dart';
+import 'package:test1/page-1/HomePage/dmeo.dart';
 import 'package:test1/page-1/search.dart';
 import 'package:test1/page-1/settings.dart';
 import 'package:test1/page-1/user_bookings.dart';

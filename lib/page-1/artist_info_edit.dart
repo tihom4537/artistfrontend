@@ -283,7 +283,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               controller: newSelectedController, // Use the defined text controller
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: useAltPhoneController ? 'Alternate Phone Number' : 'Age',
+                labelText: useAltPhoneController ? 'Alternate Phone Number' : 'Enter alternate Phone No',
                 border: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.grey),
                   borderRadius: BorderRadius.circular(15.0), // Round the container

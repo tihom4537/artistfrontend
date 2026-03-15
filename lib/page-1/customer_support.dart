@@ -51,10 +51,10 @@ class SupportScreen extends StatelessWidget {
               ),
               SizedBox(height: 12),
               _buildSupportOption(
-                title: 'Call Us: 9896825379',
+                title: 'Call Us: 9588179288 / 8538948208',
               ),
               _buildSupportOption(
-                title: 'Email us: support@homestage.com',
+                title: 'Email us: support@primestage.in',
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 12),
@@ -70,12 +70,22 @@ class SupportScreen extends StatelessWidget {
               _buildFaqItem(
                 question: 'What is your refund policy?',
                 answer:
-                'Our refund policy allows for a full refund if the booking is canceled more than 36 hours before the performance. If the booking is canceled between 36 and 24 hours before the performance, 70% will be refunded, and if canceled between 24 and 12 hours before the performance, 50% will be refunded. Taxes will not be refunded at any time of cancellation.You will be eligible for complete refund including taxes if the request is cancelled by the artist.',),
+                'Our refund policy allows for a full refund if the booking is canceled more than 36 hours before the performance. If the booking is canceled between 36 and 24 hours before the performance, 70% will be refunded, and if canceled between 24 and 12 hours before the performance, 50% will be refunded. Taxes will not be refunded at any time of cancellation.You will be eligible for complete refund including taxes if the request is cancelled by the artist.In this case if user want we will find a suitable replacement if the user will be ok with it so that the event can go flawless',),
+              _buildFaqItem(
+                question: 'Will I have to provide accommodation and traveling charges for an artist separately?',
+                answer:
+                'If the artist’s base location is within your city (Chandigarh, which includes Tricity areas: Chandigarh, Mohali, Panchkula, Zirakpur, Kharar, Landran, and New Chandigarh), then no additional charges are required. Everything is included in the per-hour price.\nHowever, if the artist is coming from outside your city, additional accommodation and travel charges will be discussed and arranged with the event manager.',),
               _buildFaqItem(
                 question: 'Will the artist perform on requested songs?',
                 answer:
                 'Yes, the artist will perform requested songs, provided that the requests are communicated in advance or the artist is familiar with the songs given at the event. However, the final setlist will be at the artist’s discretion based on what best suits the performance and the event’s atmosphere.',
               ),
+        _buildFaqItem(
+          question: 'Who will ensure that the artist and sound system arrive on time?',
+          answer:'We will provide a dedicated event manager for every event, who will ensure that everything, including the artist and sound system, goes as planned.',),
+        _buildFaqItem(
+          question: ' Is the traveling fee of the artist included in their hourly price?',
+          answer:'Most of the artists you will find in this app are from your city, and their traveling fees are included in the hourly price. However, in rare cases where the artist is not from your city, any additional travel charges will be discussed with you.',),
               _buildFaqItem(
                 question: 'Can the performance time be extended during the event?',
                 answer:

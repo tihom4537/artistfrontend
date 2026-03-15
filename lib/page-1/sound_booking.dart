@@ -23,7 +23,7 @@ class sound_booking extends StatefulWidget {
   String? isteam;
   late  List<Map<String, dynamic>> selectedItems;
   late  List<Map<String, dynamic>> selectedkits;
-  sound_booking({  this.isteam, this.selectedItems = const [], this.selectedkits= const[]});
+  sound_booking({this.isteam, this.selectedItems = const [], this.selectedkits= const[]});
   @override
   _SoundBookingState createState() => _SoundBookingState();
 }
@@ -61,6 +61,8 @@ class _SoundBookingState extends State<sound_booking> {
   double? baseEquipmentPrice;
   late Map<String, dynamic> baseEquipment;
   LocationService _locationService = LocationService();
+  bool _isButtonLoading=false;
+  late Razorpay _razorpay;
   // bool remove = true;
   // Place this outside the build method in your widget tree
 
@@ -95,6 +97,15 @@ class _SoundBookingState extends State<sound_booking> {
   @override
   void initState() {
     super.initState();
+    _razorpay = Razorpay();
+
+    // Set up listeners
+    // Set up listeners with context closure
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, (PaymentSuccessResponse response) {
+      _handlePaymentSuccess(context, response);
+    });
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     razorpayKeyFetch();
   }
 
@@ -315,15 +326,7 @@ class _SoundBookingState extends State<sound_booking> {
     return formattedAmount;
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
-    // Handle payment error
-    debugPrint('Payment error: ${response.code} - ${response.message}');
-  }
 
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    // Handle external wallet
-    debugPrint('External wallet: ${response.walletName}');
-  }
 
 
   Future<void> _selectDate(BuildContext context) async {
@@ -1340,7 +1343,7 @@ class _SoundBookingState extends State<sound_booking> {
                           padding: const EdgeInsets.only(left: 25, right: 25),
                           child: ElevatedButton(
                             onPressed: () async {
-                              // Check if all required fields are filled
+                              // Validation checks
                               if (selectedCategory == null ||
                                   selectedAudienceSize == null ||
                                   selectedDate == null ||
@@ -1348,44 +1351,52 @@ class _SoundBookingState extends State<sound_booking> {
                                   toTimeController.text.isEmpty ||
                                   durationController.text.isEmpty ||
                                   locationController.text.isEmpty) {
-                                // Show an error message to the user
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(
-                                      'Please fill in all the required fields')),
+                                  SnackBar(content: Text('Please fill in all the required fields')),
                                 );
-                                return; // Stop further execution
+                                return;
                               }
 
-                             // Proceed with creating order if all fields are filled
-                              String? orderId = await createOrder(netAmount!);
+                              try {
+                                setState(() {
+                                  _isButtonLoading = true;
+                                });
 
-                              if (orderId != null) {
-                                Razorpay _razorpay = Razorpay();
+                                String? orderId = await createOrder(netAmount!);
 
-                                var options = {
-                                  'key': 'rzp_test_Hb4hFCm46361XC',
-                                  'amount': 5000,
-                                  'name': 'OnnStage',
-                                  'order_id': orderId,
-                                  'description': 'artist/sound book',
-                                  'timeout': 120, // in seconds
-                                };
-
-                                try {
-                                  _razorpay.open(options);
-                                } catch (e) {
-                                  debugPrint('Error: $e');
+                                if (orderId == null) {
+                                  throw Exception('Failed to create order');
                                 }
 
-                                _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, (
-                                    response) =>
-                                    _handlePaymentSuccess(context, response));
-                                _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR,
-                                    _handlePaymentError);
-                                _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET,
-                                    _handleExternalWallet);
-                              } else {
-                                print('Order creation failed');
+                                var options = {
+                                  'key': razorpayKey,
+                                  'amount': netAmount! * 100, // amount should be in paise
+                                  'name': 'PrimeStage',
+                                  'order_id': orderId,
+                                  'description': 'artist book',
+                                  'timeout': 120,
+                                  'prefill': {
+                                    'contact': 'user_contact',  // Add user's phone if available
+                                    'email': 'user_email',      // Add user's email if available
+                                  },
+                                  'theme': {
+                                    'color': '#e5195e',
+                                  }
+                                };
+
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  _razorpay.open(options);
+                                  print('updated code');
+                                });
+
+                              } catch (e) {
+                                print('Error during payment: $e');
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Payment initialization failed')),
+                                );
+                                setState(() {
+                                  _isButtonLoading = false;
+                                });
                               }
                             },
                             style: ElevatedButton.styleFrom(
@@ -1393,10 +1404,13 @@ class _SoundBookingState extends State<sound_booking> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 12),
+                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             ),
-                            child: Center(
+                            child: _isButtonLoading
+                                ? CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                                : Center(
                               child: Text(
                                 'Proceed To Payment',
                                 style: TextStyle(
@@ -1407,7 +1421,6 @@ class _SoundBookingState extends State<sound_booking> {
                               ),
                             ),
                           ),
-
                         ),
                       ],
                     ),
@@ -1715,9 +1728,34 @@ class _SoundBookingState extends State<sound_booking> {
   }
 
 
+  void _handlePaymentError(PaymentFailureResponse response) {
+    setState(() {
+      _isButtonLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Payment Failed: ${response.message ?? 'Error occurred'}')),
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    setState(() {
+      _isButtonLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('External Wallet Selected: ${response.walletName}')),
+    );
+  }
+
   Future<void> _handlePaymentSuccess(BuildContext context,
       PaymentSuccessResponse response) async {
     try {
+
+      setState(() {
+        _isButtonLoading = false;
+      });
+
       // Extract the payment details
       String razorpayPaymentId = response.paymentId!;
       String razorpayOrderId = response.orderId!;

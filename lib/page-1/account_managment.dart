@@ -171,6 +171,15 @@ class account_managment extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
+                            Container(
+                              width: 30 * fem, // Adjust width if necessary
+                              height: 44 * fem,
+                              margin: EdgeInsets.only(right: 10 * fem),
+                              child: Icon(
+                                Icons.account_circle_outlined, // Replace with the desired icon or logo
+                                color: Colors.white,
+                              ),
+                            ),
                             Expanded(
                               child: Container(
                                 child: Text(

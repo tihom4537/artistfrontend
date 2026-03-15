@@ -85,6 +85,7 @@ class account_delete extends StatelessWidget {
         // Account deleted successfully
         print('Account deleted successfully');
         await storage.write(key: 'authorised', value: 'false');
+        await storage.write(key: 'user_signup', value: 'false');
         return true;
 
       } else {

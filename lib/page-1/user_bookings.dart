@@ -353,16 +353,9 @@ class _UserBookingsState extends State<UserBookings> with AutomaticKeepAliveClie
                     padding: const EdgeInsets.only(left: 3, right: 3),
                     child: ElevatedButton(
                       onPressed: () {
-                        // Navigate to the review page
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ReviewPage(artistId: artist_id.toString() , isteam: widget.isteam),
-                          ),
-                        );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: Colors.lightGreenAccent,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12 * fem),
                         ),
@@ -372,7 +365,7 @@ class _UserBookingsState extends State<UserBookings> with AutomaticKeepAliveClie
                       ),
                       child: Center(
                         child: Text(
-                          'Write a Review',
+                          'Booking Completed',
                           style: SafeGoogleFont(
                             'Be Vietnam Pro',
                             fontSize: 16 * ffem,

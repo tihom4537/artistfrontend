@@ -100,7 +100,7 @@ int? detailsID;
 
     try {
       // Make PUT request to the API
-      var response = await http.put(
+      var response = await http.post(
         Uri.parse(apiUrl),
         headers: <String, String>{
           'Content-Type': 'application/vnd.api+json',

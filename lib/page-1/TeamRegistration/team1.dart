@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:test1/page-1/team2.dart';
-import '../config.dart';
+import 'package:test1/page-1/TeamRegistration/team2.dart';
+import '../../config.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
-import 'bottomNav_artist.dart';
+import '../bottomNav_artist.dart';
 
 class TeamMember {
   String? name;
@@ -287,7 +287,7 @@ class _team1signupState extends State<team1signup> {
                                       color: Colors.white, // Set the text color to white
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: 'Email..',
+                                      hintText: 'Phone No',
                                       hintStyle: TextStyle(
                                         color: Color(0xFF9E9EB8),
                                       ),

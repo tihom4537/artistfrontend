@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:test1/page-1/artist_sign_up.dart';
+import 'package:test1/page-1/ArtistRegistration/artist_sign_up.dart';
 import 'package:test1/page-1/page_0.3_artist_home.dart';
-import 'package:test1/page-1/team_info.dart';
+import 'package:test1/page-1/sound_booking.dart';
+import 'package:test1/page-1/TeamRegistration/team_info.dart';
 import '../config.dart';
+import 'artist_booking.dart';
 import 'bottomNav_artist.dart';
 import 'loc_service_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +17,13 @@ import 'package:http/http.dart' as http;
 
 class VerificationCodeInputScreen extends StatefulWidget {
   // final String verificationId;
+  String?  artist_id;
+  String? isteam;
+  late  List<Map<String, dynamic>> selectedItems;
+  late  List<Map<String, dynamic>> selectedkits;
+  VerificationCodeInputScreen({ this.artist_id , this.isteam,
+    this.selectedItems = const [], this.selectedkits= const[]});
+  
   //
   // VerificationCodeInputScreen({required this.verificationId});
 
@@ -31,6 +40,10 @@ class _VerificationCodeInputScreenState
   final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
 
 
+  // final TextEditingController _fullCodeController = TextEditingController();
+  // final List<TextEditingController> _codeController = List.generate(6, (index) => TextEditingController());
+  // final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
+
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   int _countdown = 30; // Countdown timer in seconds
@@ -39,7 +52,7 @@ class _VerificationCodeInputScreenState
   final storage = FlutterSecureStorage();
   Timer? _timer; // Store the timer instance
 
-
+  TextEditingController _otpController = TextEditingController();
 
 
   Future<String?> _getFCMToken() async {
@@ -53,13 +66,15 @@ class _VerificationCodeInputScreenState
   Future<String?> _getSelectedValue() async {
     return await storage.read(key: 'selected_value');
   }
-   Future<String?> _getTrimmedPhoneNumber() async {
-     String? phoneNumber = await _getPhoneNumber();
-     if (phoneNumber != null && phoneNumber.startsWith('+91')) {
-       return phoneNumber.substring(3).trim(); // Remove '+91' and trim spaces
-     }
-     return phoneNumber?.trim(); // Return trimmed number if '+91' is not present
-   }
+
+  Future<String?> _getTrimmedPhoneNumber() async {
+    String? phoneNumber = await _getPhoneNumber();
+    if (phoneNumber != null && phoneNumber.startsWith('+91')) {
+      return phoneNumber.substring(3).trim(); // Remove '+91' and trim spaces
+    }
+    return phoneNumber?.trim(); // Return trimmed number if '+91' is not present
+  }
+
 
   @override
   void initState() {
@@ -75,6 +90,7 @@ class _VerificationCodeInputScreenState
     });
     _startCountdown(); // Start the countdown timer when the screen loads
   }
+
   @override
   void dispose() {
     _fullCodeController.dispose();
@@ -106,11 +122,7 @@ class _VerificationCodeInputScreenState
   // }
 
 
-
-
-
-
-   Future<bool> _verifyTwilioOTP(String phoneNumber, String otpCode) async {
+  Future<bool> _verifyTwilioOTP(String phoneNumber, String otpCode) async {
     // Your backend endpoint that verifies the OTP via Twilio
     final String url = '${Config().apiDomain}/verify';
     String? userType = await _getSelectedValue();
@@ -140,7 +152,6 @@ class _VerificationCodeInputScreenState
   }
 
 
-
   Future<bool> login(String? fCMToken, String? phoneNumber) async {
     if (fCMToken == null || phoneNumber == null) return false;
 
@@ -159,7 +170,7 @@ class _VerificationCodeInputScreenState
     } else if (userType == 'team') {
       url = teamLoginUrl;
     } else {
-      url = artistLoginUrl;  // Default to solo_artist
+      url = artistLoginUrl; // Default to solo_artist
     }
 
     // Send the login request
@@ -174,7 +185,8 @@ class _VerificationCodeInputScreenState
     }
   }
 
-  Future<bool> _sendLoginRequest(String url, String fCMToken, String phoneNumber) async {
+  Future<bool> _sendLoginRequest(String url, String fCMToken,
+      String phoneNumber) async {
     final response = await http.post(
       Uri.parse(url),
       headers: <String, String>{
@@ -198,6 +210,9 @@ class _VerificationCodeInputScreenState
       if (userType == 'hire') {
         id = body['user']['id']; // Handle hire login
         await storage.write(key: 'user_id', value: id.toString());
+        await storage.write(key: 'user_signup', value: 'true');
+        String? variable = await storage.read(key: 'user_signup');
+        print('variable is $variable');
       } else if (userType == 'team') {
         id = body['artist']['id']; // Handle team login
         await storage.write(key: 'team_id', value: id.toString());
@@ -214,8 +229,8 @@ class _VerificationCodeInputScreenState
     }
   }
 
-  Future<bool> sendFCMTokenBackend(
-      String? fCMToken, String? phoneNumber) async {
+  Future<bool> sendFCMTokenBackend(String? fCMToken,
+      String? phoneNumber) async {
     if (fCMToken == null || phoneNumber == null) return false;
 
     final String backendUrl = '${Config().apiDomain}/basic';
@@ -235,8 +250,12 @@ class _VerificationCodeInputScreenState
     if (response.statusCode == 201) {
       Map<String, dynamic> body = json.decode(response.body);
       int id = body['id'];
-      await storage.write(key: 'user_id', value: id.toString());
 
+      await storage.write(key: 'user_id', value: id.toString());
+      await storage.write(key: 'user_signup', value: 'true');
+
+      String? variable = await storage.read(key: 'user_signup');
+      print('variable is $variable');
       print('FCM token and phone_number sent successfully');
       return true;
     } else {
@@ -245,8 +264,15 @@ class _VerificationCodeInputScreenState
     }
   }
 
-  void _signInWithPhoneNumber() async {
-    final smsCode = _codeController.map((controller) => controller.text.trim()).join();
+  void _signInWithPhoneNumber(String otpCode) async {
+    // Get the OTP code from the single input field
+    final smsCode = _otpController.text.trim();
+
+    // Ensure the code is complete
+    if (smsCode.length != 6) {
+      _showSnackBar('Please enter the complete 6-digit code.');
+      return;
+    }
 
     try {
       // Fetch stored phone number
@@ -267,8 +293,9 @@ class _VerificationCodeInputScreenState
 
       // Attempt login
       bool loginSuccessful = await login(fCMToken, phoneNumber);
-      print('login suddcess $loginSuccessful ');
-//tempwrory change
+      print('login success $loginSuccessful');
+
+      //temporary change
       if (loginSuccessful) {
         await storage.write(key: 'authorised', value: 'true');
         if (mounted) _navigateToHome(userType);
@@ -299,15 +326,24 @@ class _VerificationCodeInputScreenState
   }
 
 // Function to navigate to the home screen
-  void _navigateToHome(String? userType) {
+  void _navigateToHome(String? userType) async {
     if (!mounted) return; // Ensure the widget is still mounted
 
+    String? variable = await storage.read(key: 'soundpage');
     Widget targetPage;
-    if (userType == 'hire') {
-      targetPage = ServiceCheckerPage();
-    } else if (userType == 'solo_artist' || userType == 'team') {
-       targetPage = BottomNavart(data: {});
-     //  targetPage = artist_cred();
+    if (variable == 'true' && userType == 'hire') {
+      targetPage = sound_booking(selectedItems: widget.selectedItems,
+        selectedkits: widget.selectedkits,);
+    }
+    else if (userType == 'hire') {
+      targetPage = booking_artist(
+          artist_id: widget.artist_id!,
+          isteam: widget.isteam);
+      ;
+    }
+    else if (userType == 'solo_artist' || userType == 'team') {
+      targetPage = BottomNavart(data: {});
+      //targetPage = artist_cred();
       //targetPage = team_info();
     } else {
       return; // Exit if no valid userType is found
@@ -322,13 +358,19 @@ class _VerificationCodeInputScreenState
   }
 
 // Function to navigate to the sign-up screen
-  void _navigateToSignUp(String? userType) {
+  void _navigateToSignUp(String? userType) async {
     if (!mounted) return; // Ensure the widget is still mounted
-
+    String? variable = await storage.read(key: 'soundpage');
     Widget targetPage;
     if (userType == 'hire') {
-      targetPage = ServiceCheckerPage();
-    } else if (userType == 'solo_artist') {
+      targetPage = booking_artist(
+          artist_id: widget.artist_id!,
+          isteam: widget.isteam);
+    } else if (variable == 'true' && userType == 'hire') {
+      targetPage = sound_booking(selectedItems: widget.selectedItems,
+        selectedkits: widget.selectedkits,);
+    }
+    else if (userType == 'solo_artist') {
       targetPage = artist_cred();
     } else if (userType == 'team') {
       targetPage = team_info();
@@ -369,7 +411,7 @@ class _VerificationCodeInputScreenState
   }
 
   // Function to handle Resend Code functionality
-  void _resendCode(BuildContext context)  async {
+  void _resendCode(BuildContext context) async {
     // Restart the countdown and hide the button
     setState(() {
       _countdown = 30;
@@ -381,7 +423,8 @@ class _VerificationCodeInputScreenState
     print(phoneNumber); //
 
     // Prepare the API request
-    final url = '${Config().apiDomain}/sms'; // Update this with your backend URL
+    final url = '${Config()
+        .apiDomain}/sms'; // Update this with your backend URL
     final body = json.encode({
       'numbers': phoneNumber,
     });
@@ -401,9 +444,14 @@ class _VerificationCodeInputScreenState
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => VerificationCodeInputScreen(
-              // phoneNumber: phoneNumber,  // Pass phone number to OTP screen
-            ),
+            builder: (context) =>
+                VerificationCodeInputScreen(
+                  artist_id: widget.artist_id,
+                  isteam: widget.isteam,
+                  selectedItems: widget.selectedItems,
+                  selectedkits: widget.selectedkits,
+                  // phoneNumber: phoneNumber,  // Pass phone number to OTP screen
+                ),
           ),
         );
       } else {
@@ -447,90 +495,68 @@ class _VerificationCodeInputScreenState
                           ),
                         ),
                       ),
-                      // SizedBox(height: 24),
+                      SizedBox(height: 24),
 
-                      // Invisible TextField for OTP Autofill
-                      TextField(
-                        controller: _fullCodeController,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        autofillHints: [AutofillHints.oneTimeCode],
-                        style: TextStyle(color: Colors.transparent),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          counterText: '',
-                        ),
-                      ),
-
-                      // Displayed OTP input fields
+                      // Single visible OTP input field with autofill capability
                       Container(
-                        margin: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(6, (index) {
-                            return Expanded(
-                              child: Container(
-                                margin: EdgeInsets.symmetric(horizontal: 5),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(11),
-                                  color: Color(0xFF292938),
-                                ),
-                                child: AspectRatio(
-                                  aspectRatio: 0.81,
-                                  child: TextField(
-                                    controller: _codeController[index],
-                                    focusNode: _focusNodes[index],
-                                    textAlign: TextAlign.center,
-                                    style: GoogleFonts.manrope(
-                                      color: Colors.white,
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    decoration: InputDecoration(
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(11),
-                                        borderSide: BorderSide(
-                                          color: Color(0xFF292938),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(11),
-                                        borderSide: BorderSide(
-                                          color: Color(0xFFE0E0E0),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      counterText: '',
-                                      contentPadding: EdgeInsets.symmetric(vertical: 12.0),
-                                    ),
-                                    keyboardType: TextInputType.number,
-                                    maxLength: 1,
-                                    onChanged: (value) {
-                                      if (value.length == 1) {
-                                        if (index < _focusNodes.length - 1) {
-                                          _focusNodes[index].unfocus();
-                                          FocusScope.of(context).requestFocus(_focusNodes[index + 1]);
-                                        } else {
-                                          _focusNodes[index].unfocus();
-                                        }
-                                      } else if (value.isEmpty && index > 0) {
-                                        _focusNodes[index].unfocus();
-                                        FocusScope.of(context).requestFocus(_focusNodes[index - 1]);
-                                      }
-                                    },
-                                  ),
-                                ),
+                        margin: EdgeInsets.symmetric(horizontal: 24),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(11),
+                          color: Color(0xFF292938),
+                        ),
+                        child: TextField(
+                          controller: _otpController,
+                          autofillHints: [AutofillHints.oneTimeCode],
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.manrope(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 8, // Add spacing between digits
+                          ),
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(11),
+                              borderSide: BorderSide(
+                                color: Color(0xFF292938),
+                                width: 1.5,
                               ),
-                            );
-                          }),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(11),
+                              borderSide: BorderSide(
+                                color: Color(0xFFE0E0E0),
+                                width: 1.5,
+                              ),
+                            ),
+                            counterText: '',
+                            contentPadding: EdgeInsets.symmetric(
+                                vertical: 16.0, horizontal: 16.0),
+                            hintText: "• • • • • •",
+                            hintStyle: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 24,
+                              letterSpacing: 8,
+                            ),
+                          ),
+                          onChanged: (value) {
+                            // You can add validation logic here if needed
+                            setState(() {
+                              // Update state if needed
+                            });
+                          },
                         ),
                       ),
 
-                      SizedBox(height: 15),
+                      SizedBox(height: 24),
                       Center(
                         child: SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.9,
+                          width: MediaQuery
+                              .of(context)
+                              .size
+                              .width * 0.9,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(11),
@@ -552,7 +578,15 @@ class _VerificationCodeInputScreenState
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                               ),
-                              onPressed: _signInWithPhoneNumber,
+                              onPressed: () {
+                                // Modified to use the single OTP controller
+                                final otpCode = _otpController.text;
+                                if (otpCode.length == 6) {
+                                  _signInWithPhoneNumber(otpCode);
+                                } else {
+                                  // Show error or validation message
+                                }
+                              },
                               child: Text(
                                 'Confirm',
                                 style: GoogleFonts.beVietnamPro(
@@ -570,7 +604,9 @@ class _VerificationCodeInputScreenState
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _countdown > 0 ? 'Resend code in $_countdown seconds' : '',
+                            _countdown > 0
+                                ? 'Resend code in $_countdown seconds'
+                                : '',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -600,4 +636,3 @@ class _VerificationCodeInputScreenState
     );
   }
 }
-

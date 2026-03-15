@@ -53,8 +53,9 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
 
     try {
       _currentPosition = await _locationService.getCurrentLocation();
+      print(_currentPosition);
       _serviceAvailable = await _locationService.isServiceAvailable(_currentPosition);
-
+print(_serviceAvailable);
       // Update the UI after the location and service check are completed
       setState(() {});
 
@@ -79,7 +80,6 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
       ));
     }
   }
-
   Future<bool> convertAddressToLatLng(String address) async {
     // Show loading spinner while converting address to LatLng
     showDialog(
@@ -89,26 +89,67 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
     );
 
     try {
-      LocationService locationService = LocationService();
-      Position position = await locationService.getLocationFromAddress(address);
+      // Hardcoded latitude and longitude values based on city
+      Map<String, Map<String, double>> cityCoordinates = {
+        'Chandigarh': {'latitude': 30.7333, 'longitude': 76.7794},
+        'New Chandigarh': {'latitude': 30.7951, 'longitude': 76.8483},
+        'Panchkula': {'latitude': 30.6942, 'longitude': 76.8606},
+        'Mohali': {'latitude': 30.7046, 'longitude': 76.7179},
+        'Zirakpur': {'latitude': 30.6425, 'longitude': 76.8173},
+        'Landran': {'latitude': 30.6835, 'longitude': 76.6599},
+        'Kharar': {'latitude': 30.7459, 'longitude': 76.6459},
+      };
 
-      print('Latitude: ${position.latitude}, Longitude: ${position.longitude}');
-      _serviceAvailable = await locationService.isServiceAvailable(position);
+      // Use the hardcoded values instead of calling the service
+      if (cityCoordinates.containsKey(address)) {
+        double latitude = cityCoordinates[address]!['latitude']!;
+        double longitude = cityCoordinates[address]!['longitude']!;
 
-      Navigator.of(context).pop(); // Dismiss the loading spinner
+        print('Latitude: $latitude, Longitude: $longitude');
+print('moghit here');
+        // You can still use your service availability check if needed
+        LocationService locationService = LocationService();
 
-      if (_serviceAvailable) {
-        return true;
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Service not available in your region.'),
-        ));
-        return false;
-      }
+        Position position = Position(
+          latitude: latitude,
+          longitude: longitude,
+          timestamp: DateTime.now(),
+          accuracy: 0.0, // Provide appropriate values based on your use case
+          altitude: 0.0, // Provide appropriate values based on your use case
+          altitudeAccuracy: 0.0, // Provide appropriate values based on your use case
+          heading: 0.0, // Provide appropriate values based on your use case
+          headingAccuracy: 0.0, // Provide appropriate values based on your use case
+          speed: 0.0, // Provide appropriate values based on your use case
+          speedAccuracy: 0.0, // Provide appropriate values based on your use case
+          floor: null, // Optional parameter, can be null if not needed
+          isMocked: false, // Optional parameter, default is false
+        );
+
+    _serviceAvailable = await locationService.isServiceAvailable(position);
+    print(_serviceAvailable);
+
+    Navigator.of(context).pop(); // Dismiss the loading spinner
+
+    if (_serviceAvailable) {
+    return true;
+    } else {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text('Service not available in your region.'),
+    ));
+    return false;
+    }
+    } else {
+    // If city is not in our hardcoded list
+    Navigator.of(context).pop(); // Dismiss the loading spinner
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text('City coordinates not available.'),
+    ));
+    return false;
+    }
     } catch (e) {
-      Navigator.of(context).pop(); // Dismiss the loading spinner
-      print('Error converting address to coordinates: $e');
-      return false;
+    Navigator.of(context).pop(); // Dismiss the loading spinner
+    print('Error processing coordinates: $e');
+    return false;
     }
   }
 
@@ -227,14 +268,14 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white, // Button background color
-                    padding: EdgeInsets.symmetric(vertical: 9*fem, horizontal: 20*fem), // Adjust padding
+                    padding: EdgeInsets.symmetric(vertical: 7*fem, horizontal: 30*fem), // Adjust padding
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11), // Rounded corners for button
+                      borderRadius: BorderRadius.circular(12), // Rounded corners for button
                     ),
                   ),
                   child: Text('Cancel', style: TextStyle(color: Colors.black,fontSize: 16*fem)),
                 ),
-                // SizedBox(width: 2,),
+                SizedBox(width: 2,),
 
                 ElevatedButton(
                   onPressed: () async {
@@ -266,7 +307,7 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white, // Button background color
+                    backgroundColor: Color(0xffe5195e), // Button background color
                     padding: EdgeInsets.symmetric(vertical: 10, horizontal: 30), // Adjust padding
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14), // Rounded corners for button
@@ -281,7 +322,7 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
                       strokeWidth: 2,
                     ),
                   )
-                      : Text('OK', style: TextStyle(color: Colors.black,fontSize: 16)),
+                      : Text('OK', style: TextStyle(color: Color(0xffffffff),fontSize: 16)),
                 ),
               ],
               backgroundColor: Color(0xFF292938), // Change dialog background color here
@@ -431,51 +472,51 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
 
 
 
-  // Define your function here
-  Future<void> sendLocationToBackend() async {
-    Future<String?> _getId() async {
-      return await storage.read(
-          key: 'user_id'); // Assuming you stored the token with key 'token'
-    }
-    Future<String?> _getLatitude() async {
-      return await storage.read(
-          key: 'latitude'); // Assuming you stored the token with key 'token'
-    }
-    Future<String?> _getLongitude() async {
-      return await storage.read(
-          key: 'longitude'); // Assuming you stored the token with key 'token'
-    }
-    String? id = await _getId();
-    String? latitude = await _getLatitude();
-    String? longitude = await _getLongitude();
-
-    Map<String, dynamic> requestBody = {
-      'latitude': latitude,
-      'longitude': longitude,
-
-    };
-    print('request body is :$requestBody');
-    String serverUrl = '${Config().apiDomain}/info/$id';
-
-    try {
-      var response = await http.patch(
-        Uri.parse(serverUrl),
-        headers: {'Content-Type': 'application/vnd.api+json',
-          'Accept': 'application/vnd.api+json',},
-        body: json.encode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        debugPrint('location stored successfully.');
-      } else {
-        debugPrint(
-            'Failed to store location. Status code: ${response.statusCode}');
-        debugPrint('Failed to store location. Status code: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('Error storing location: $e');
-    }
-  }
+  // // Define your function here
+  // Future<void> sendLocationToBackend() async {
+  //   Future<String?> _getId() async {
+  //     return await storage.read(
+  //         key: 'user_id'); // Assuming you stored the token with key 'token'
+  //   }
+  //   Future<String?> _getLatitude() async {
+  //     return await storage.read(
+  //         key: 'latitude'); // Assuming you stored the token with key 'token'
+  //   }
+  //   Future<String?> _getLongitude() async {
+  //     return await storage.read(
+  //         key: 'longitude'); // Assuming you stored the token with key 'token'
+  //   }
+  //   String? id = await _getId();
+  //   String? latitude = await _getLatitude();
+  //   String? longitude = await _getLongitude();
+  //
+  //   Map<String, dynamic> requestBody = {
+  //     'latitude': latitude,
+  //     'longitude': longitude,
+  //
+  //   };
+  //   print('request body is :$requestBody');
+  //   String serverUrl = '${Config().apiDomain}/info/$id';
+  //
+  //   try {
+  //     var response = await http.patch(
+  //       Uri.parse(serverUrl),
+  //       headers: {'Content-Type': 'application/vnd.api+json',
+  //         'Accept': 'application/vnd.api+json',},
+  //       body: json.encode(requestBody),
+  //     );
+  //
+  //     if (response.statusCode == 200) {
+  //       debugPrint('location stored successfully.');
+  //     } else {
+  //       debugPrint(
+  //           'Failed to store location. Status code: ${response.statusCode}');
+  //       debugPrint('Failed to store location. Status code: ${response.body}');
+  //     }
+  //   } catch (e) {
+  //     debugPrint('Error storing location: $e');
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -484,7 +525,7 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
       backgroundColor: Colors.black,
 
       body: Padding(
-        padding: EdgeInsets.fromLTRB(38.0*fem,120*fem,38*fem,0*fem), // Adjust padding value as needed
+        padding: EdgeInsets.fromLTRB(38.0*fem,200*fem,38*fem,0*fem), // Adjust padding value as needed
         child: SingleChildScrollView(
           child: Column(
           
@@ -512,11 +553,19 @@ class _ServiceCheckerPageState extends State<ServiceCheckerPage> {
           
               // "Continue Anyway" button
               ElevatedButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => BottomNav()),
-                  );
+                onPressed: () async {
+                 String cityController='Chandigarh';
+                  bool serviceAvailable = await convertAddressToLatLng(cityController);
+
+
+                  if (serviceAvailable) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => BottomNav()),
+                      );
+                    }
+
+
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white, // Change button color if needed

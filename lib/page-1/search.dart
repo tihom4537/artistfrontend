@@ -89,12 +89,40 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
   Future<String?> _getLongitude() async {
     return await storage.read(key: 'longitude');
   }
-
+  final Map<String, List<String>> _skillToSubSkills = {
+    'Singer': ['Punjabi', 'Bollywood','Devotional' 'Ghazal/Sufi','Indie/Pop','English Covers'],
+    'Instrumentalist': ['Tabla Player','Sitarist', 'Violinist', 'Guitarist','Dhol Player','Sexophone Player','Harmonium Player','Piano Player','Electronic Keyboard','Harmonica','Drummer'],
+    'DJ':['House','Techno','EDM','Hip Hop','Retro','Punjabi','Wedding DJ'],
+    'Dancer': ['Bhangra', 'Giddha','Nati', 'Fusion','Classical','Contemporary','Hip Hop',],
+    'Chef': ['Punjabi Cuisine', 'North Indian', 'Fusion Food','Chinese','Italian','Mexican','Continental','Thai Cuisine','Japanese','Dessert Chef'],
+    'Magician': ['Stage Magician', 'Close-Up Magician', 'Mentalist'],
+    'Sketch Artist':['Portrait Artist','Live Painting Artist','Caricature','Henna Artist'],
+    'Stand-Up':['Mimicry Artist','Roast Comedy','Family Friendly','Punjabi Stand-Up'],
+    'Anchor/MC':['Wedding Anchor', 'Corporate Event Host','Emcees','Emcees for Kids Event'],
+    'Photographer':['Wedding','Event','Short film Creator'],
+    'Kids Entertainer':['Clown','Puppet Shows']
+  };
   // Mapping function to convert user-friendly terms into skill keywords.
   String mapSearchTermToSkill(String searchTerm) {
     final Map<String, String> skillMap = {
       'dance artist': 'dancer',
+      'Videographer':'Photographer',
+    'Bhangra dancer': 'dancer',
+      'Giddha dancer': 'dancer',
+      'Fusion dancer': 'dancer',
+      'Nati dancer': 'dancer',
+      'Classical dancer': 'dancer',
+      'Contemporary dancer': 'dancer',
+      'Hip Hop dancer': 'dancer',
       'singer artist': 'singer',
+      'Punjabi Singer':'singer',
+      'Ghazal/Sufi Singer':'singer',
+      'Bollywood Singer':'singer',
+      'Suffi Singer':'singer',
+      'Ghazal Singer':'singer',
+      'Devotional Singer':'singer',
+      'Indie/Pop Singer':'singer',
+      'English Covers Singer':'singer',
       'music artist': 'musician',
       'comedy artist': 'comedian',
       'guitar artist': 'guitarist',
@@ -205,9 +233,9 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final List<String> skills = [
       'Comedian',
-      'Chef',
-      'Classical Musician',
-      // 'DJ',
+      'Anchor',
+      'Musician',
+      'DJ',
       'Dhol Artist',
       'Ghazal',
       'Ghazal',
@@ -371,7 +399,7 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                     GestureDetector(
                       onTap: () async {
                         List<Map<String, dynamic>> filteredData =
-                        await searchArtists('Comedian');
+                        await searchArtists('Singer');
 
                         // Dispose the video when navigating to another page
                         widget.controller.pause();
@@ -398,7 +426,7 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                     GestureDetector(
                       onTap: ()  async {
                         List<Map<String, dynamic>> filteredData =
-                        await searchArtists('Comedian');
+                        await searchArtists('Bands');
 
                         // Dispose the video when navigating to another page
                         widget.controller.pause();
@@ -425,7 +453,34 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                     GestureDetector(
                       onTap: () async {
                         List<Map<String, dynamic>> filteredData =
-                        await searchArtists('Comedian');
+                        await searchArtists('Anchor');
+
+                        // Dispose the video when navigating to another page
+                        widget.controller.pause();
+                        // Navigate to your search results screen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  SearchedArtist(filteredArtistData: filteredData)),
+                        ).then((value) {
+                          // Reinitialize the video when returning to this page
+                          widget.controller.play();
+                        });
+                      },
+                      child: Text(
+                        'Anchor for Event',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18 * ffem,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8 * fem),
+                    GestureDetector(
+                      onTap: () async {
+                        List<Map<String, dynamic>> filteredData =
+                        await searchArtists('Devotional Singer');
 
                         // Dispose the video when navigating to another page
                         widget.controller.pause();
@@ -500,11 +555,10 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                     //     ),
                     //   ),
                     // ),
-                    SizedBox(height: 8 * fem),
                     GestureDetector(
                       onTap: () async {
                         List<Map<String, dynamic>> filteredData =
-                        await searchArtists('Comedian');
+                        await searchArtists('Sketch Artist');
 
                         // Dispose the video when navigating to another page
                         widget.controller.pause();
@@ -531,7 +585,7 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                     GestureDetector(
                       onTap: () async {
                         List<Map<String, dynamic>> filteredData =
-                        await searchArtists('Comedian');
+                        await searchArtists('Dancer');
 
                         // Dispose the video when navigating to another page
                         widget.controller.pause();
@@ -555,6 +609,59 @@ class _SearchState extends State<Search> with WidgetsBindingObserver {
                       ),
                     ),
                     SizedBox(height: 8 * fem),
+                    GestureDetector(
+                      onTap: () async {
+                        List<Map<String, dynamic>> filteredData =
+                        await searchArtists('Magician');
+
+                        // Dispose the video when navigating to another page
+                        widget.controller.pause();
+                        // Navigate to your search results screen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  SearchedArtist(filteredArtistData: filteredData)),
+                        ).then((value) {
+                          // Reinitialize the video when returning to this page
+                          widget.controller.play();
+                        });
+                      },
+                      child: Text(
+                        'Magician for Kids',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18 * ffem,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8 * fem),
+                    GestureDetector(
+                      onTap: () async {
+                        List<Map<String, dynamic>> filteredData =
+                        await searchArtists('Kids Entertainment Specialist');
+
+                        // Dispose the video when navigating to another page
+                        widget.controller.pause();
+                        // Navigate to your search results screen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  SearchedArtist(filteredArtistData: filteredData)),
+                        ).then((value) {
+                          // Reinitialize the video when returning to this page
+                          widget.controller.play();
+                        });
+                      },
+                      child: Text(
+                        'Kids Entertainment',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18 * ffem,
+                        ),
+                      ),
+                    ),
                     // GestureDetector(
                     //   onTap: () {
                     //     print('Ghazal Singers');

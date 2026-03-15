@@ -337,7 +337,7 @@ class _EventDetailsState extends State<EventDetails> {
                   ),
                   SizedBox(height: 16),
               _buildInfoSection(
-                title: 'Offer Amount',
+                title: 'Exact amount you will receive',
                 info: calculateTotalAmount(duration!, amount!), // Calling the function directly
               ),
                   _buildInfoSection(

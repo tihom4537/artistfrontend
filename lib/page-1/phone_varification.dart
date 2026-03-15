@@ -9,6 +9,11 @@ import 'dart:convert';
 import '../config.dart'; // For JSON encoding/decoding
 
 class PhoneNumberInputScreen extends StatefulWidget {
+   String?  artist_id;
+  String? isteam;
+   late  List<Map<String, dynamic>> selectedItems;
+   late  List<Map<String, dynamic>> selectedkits;
+  PhoneNumberInputScreen({ this.artist_id , this.isteam, this.selectedItems = const [], this.selectedkits= const[]});
   @override
   _PhoneNumberInputScreenState createState() => _PhoneNumberInputScreenState();
 }
@@ -24,7 +29,8 @@ class _PhoneNumberInputScreenState extends State<PhoneNumberInputScreen> {
     if (phoneNumber.startsWith('+91')) {
       phoneNumber = phoneNumber.substring(3).trim();
     }
-print(phoneNumber);
+    print(phoneNumber);
+
     // Prepare the API request
     final url = '${Config().apiDomain}/sms'; // Update this with your backend URL
     final body = json.encode({
@@ -39,24 +45,39 @@ print(phoneNumber);
         },
         body: body,
       );
-print(response.statusCode );
+
+      print(response.statusCode);
+      print(response.body);
+
       // Handle the response
       if (response.statusCode == 200) {
         // Navigate to OTP input screen if successful
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
           MaterialPageRoute(
             builder: (context) => VerificationCodeInputScreen(
-              // phoneNumber: phoneNumber,  // Pass phone number to OTP screen
+              artist_id: widget.artist_id,
+              isteam: widget.isteam,
+              selectedItems: widget.selectedItems,
+              selectedkits: widget.selectedkits,
+              // phoneNumber: phoneNumber, // Pass phone number to OTP screen
             ),
           ),
         );
       } else {
-        final error = json.decode(response.body)['response']['message'];
-        _showSnackBar('Error: $error');
+        // Parse error message from response
+        final responseBody = json.decode(response.body);
+        final errorMessage = responseBody['message'] ?? 'Unknown error';
+        final details = responseBody['details'];
+
+        // Get the detailed message if available
+        final detailedMessage = details != null ? details['message'] : null;
+
+        // Show either the detailed message or the main message
+        _showSnackBar('Error: ${detailedMessage ?? errorMessage}');
       }
     } catch (e) {
-print(e);
+      print(e);
       _showSnackBar('Something went wrong: $e');
     }
   }
@@ -371,27 +392,80 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
       appBar: AppBar(title: Text('Privacy Policy',style: TextStyle(color: Colors.black),)),
       body: SingleChildScrollView(
-        child: Center(child: Text('''We at HomeStage are committed to protecting your privacy. This Privacy Policy outlines how we collect, 
-use, and protect your personal information when you use our app. By using our services, you agree to the terms outlined below.
+        child: Center(child: Text('''1. Introduction
+PRIMESTAGE LIVE PVT LMT (hereinafter referred to as "we," "our," or "us") operates an online platform through a mobile application that connects users with artists for private, corporate, and public events. This Privacy Policy outlines how we collect, use, disclose, and safeguard your information when you use our app.
 
-1. Information We Collect
-- Location Data: We collect your location and the artist's location to provide tailored search results. This data is collected only while the app is in use, not in the background.
-- Contact Information: We collect the phone numbers of both users and artists to facilitate bookings. User phone numbers will not be shared with third parties, except for facilitating communication between users and artists. Artist phone numbers will be shared with users to complete the booking process, and vice versa.
-- Payment Information: For artists, we collect payment details (e.g., bank account information) to send payments for services rendered. HomeStage does not store credit card or payment gateway details on our servers.
+By using our app, you consent to the practices described in this policy.
 
-2. Use of Third-Party Services
-- We use third-party payment gateways to process payments. These services comply with Indian laws, and we ensure that your payment information is handled securely. However, we are not responsible for any issues arising from their service.
+2. Information We Collect
+We may collect and process the following categories of personal data from you:
 
-3. Data Security
-- We take the security of your personal data seriously and use appropriate measures to protect it from unauthorized access, alteration, or disclosure.
+Personal Identification Information: Name, phone number, email address, physical address, and location.
+Financial Information: For artists, we collect bank account details to facilitate payment transfers.
+Event Details: Information related to your booking preferences, such as the event date, location, and artist selection.
+Device Information: Data related to the device you use to access our app (e.g., IP address, browser type, device ID).
+Cookies: We use cookies and similar tracking technologies to personalize advertisements, analyze user behavior, and offer tailored services. You can manage cookie preferences through your device settings.
+3. Use of Information
+We use the collected data for the following purposes:
 
-4. Changes to This Policy
-- We may update this Privacy Policy from time to time. You will be notified of any significant changes, and your continued use of the app signifies your acceptance of the updated terms.
+To provide services: This includes processing bookings, managing user accounts, and communicating with you regarding your bookings and inquiries.
+For payment processing: Artists' financial information is used solely for transferring payments. We do not store or access your financial data except as required for the transfer.
+To improve user experience: Your data helps us optimize our app, offer tailored recommendations, and improve service quality.
+For marketing purposes: We may use your data to show advertisements based on your interests and preferences. This includes both in-app advertisements and external advertising channels.
+To comply with legal obligations: We may use your information to meet legal or regulatory requirements.
+4. Cookies and Tracking Technologies
+We use cookies to:
 
-5. Contact Us
-- If you have any questions or concerns about this Privacy Policy, please contact us at [support@homestage].
+Track user activity within the app to analyze usage patterns.
+Personalize and enhance your experience by delivering tailored advertisements.
+Store preferences, such as language settings, and assist with login and authentication.
+You can opt-out of personalized ads or tracking by adjusting your device or browser settings. However, doing so may limit certain functionalities of the app.
 
-By using HomeStage, you agree to this Privacy Policy.
+5. Third-Party Services
+We utilize third-party services in some areas, particularly for payment processing and advertisement delivery. These services include but are not limited to:
+
+Payment Gateways: Your financial information may be shared with secure payment processors for completing transactions.
+Analytics and Advertising: We use third-party analytics tools to track user behavior and offer personalized advertising. These tools collect information about your device, app usage, and engagement metrics.
+We ensure that these third-party service providers comply with applicable data protection laws and protect your personal information.
+
+6. Data Sharing and Disclosure
+Your personal data is not shared, sold, or disclosed to any unauthorized third party. We only share information in the following circumstances:
+
+With your consent: We will seek your permission before sharing your personal data for any purpose not outlined in this policy.
+Service Providers: Trusted partners involved in app operations (e.g., payment gateways, analytics providers) may access data solely to perform tasks on our behalf.
+Legal Compliance: If required by law, regulation, or government request, we may disclose your data.
+7. Data Security
+We take appropriate security measures to protect your personal data from unauthorized access, misuse, alteration, or destruction. This includes:
+
+Encryption of sensitive data such as financial information.
+Limiting access to personal data only to employees, contractors, and third-party service providers who need access to perform their duties.
+Despite our efforts, no security system is impenetrable, and we cannot guarantee the complete security of your data. However, we regularly review and update our security protocols to mitigate risks.
+
+8. Data Retention
+We retain your personal data for as long as necessary to fulfill the purposes outlined in this policy, unless a longer retention period is required by law. Once your data is no longer needed, we securely delete or anonymize it.
+
+9. User Rights
+You have the following rights regarding your personal data:
+
+Right to Access: You can request details of the personal data we hold about you.
+Right to Rectification: You can update or correct your personal information.
+Right to Deletion: You may request the deletion of your personal data, subject to legal and contractual restrictions.
+Right to Object to Processing: You can object to certain data processing activities, such as direct marketing.
+To exercise any of these rights, please contact us at [Contact Email].
+
+10. In-App Advertisements
+We may show in-app advertisements in the future. These ads will be based on your interests and activity within the app. We use anonymized data for ad targeting and do not share any personally identifiable information with advertisers.
+
+You may opt out of receiving personalized ads through your app settings or by contacting us.
+
+11. Changes to the Privacy Policy
+We reserve the right to update or modify this Privacy Policy at any time. If we make significant changes, we will notify you via email or in-app notifications.
+
+12. Contact Us
+If you have any questions or concerns about this Privacy Policy or how we handle your data, please contact us at:
+
+Email: [support@primestage.in]
+Address: [Salogara, Solan Himachal Pradesh 173212]
 ''',
         )),
       ),
@@ -407,42 +481,54 @@ class TermsConditionsScreen extends StatelessWidget {
 
       appBar: AppBar(title: Text('Terms and Conditions',style: TextStyle(color: Colors.black),)),
       body: SingleChildScrollView(
-        child: Center(child: Text('''Welcome to HomeStage! By using our app, you agree to comply with and be bound by the following Terms and Conditions. Please read them carefully.
+        child: Center(child: Text('''1. Introduction
+Welcome to PRIMESTAGE LIVE PVT LMT. By using our app, you agree to these Terms and Conditions. Please read them carefully before using our services. If you do not agree with any part of these terms, you must not use our app.
 
-    1. Use of the App
-    Eligibility: You must be at least 18 years old to use HomeStage. By registering or using the app, you confirm that you meet this requirement.
-    Services: HomeStage is a platform that connects users with artists for private events. We act as an intermediary and are not responsible for the quality of services provided by the artists.
-    Account Information: Users and artists are required to provide accurate and up-to-date information when creating an account. Falsifying information or impersonating another person is prohibited.
-    2. Bookings and Payments
-    Booking Process: Users can book artists through the app for private events. Once a booking is made, the artist's phone number will be shared with the user, and the user's phone number will be shared with the artist for coordination.
-    Payments: Payments for artist services are processed through third-party payment gateways. By using our services, you agree to the terms and conditions of the payment provider. HomeStage is not liable for any issues arising from payment processing.
-    Artist Payments: HomeStage collects bank details from artists to transfer payments for completed services. Payments will be made after the successful completion of the event, and any disputes must be resolved between the user and the artist.
-    3. Cancellation and Refunds
-    User Cancellations: Users may cancel bookings according to the cancellation policy set by the artist. Any applicable refunds will be processed through the payment gateway.
-    Artist Cancellations: Artists may cancel bookings in unforeseen circumstances, but repeated cancellations may result in penalties or account suspension.
-    4. Responsibilities and Liabilities
-    For Users: Users are responsible for ensuring the event details and requirements are accurate and for providing a safe environment for the artists. Users agree not to use the app for any unlawful or inappropriate activities.
-    For Artists: Artists are responsible for delivering the services agreed upon during the booking. Failure to provide services or unsatisfactory performance may lead to removal from the platform.
-    HomeStage’s Liability: HomeStage acts only as a facilitator between users and artists. We are not responsible for any issues that arise during the event, such as service quality, cancellations, or disputes. We are also not liable for any damages or losses incurred during an event.
-    5. Privacy
-    Your use of the app is governed by our Privacy Policy, which outlines how we collect, use, and protect your personal information.
+These Terms and Conditions govern your access to and use of our app, which provides a platform for users to book artists for private, corporate, and public events.
 
-    6. Third-Party Services
-    HomeStage uses third-party services, including payment gateways. By using the app, you agree to the terms of these third-party services. We are not responsible for any issues related to their use.
+2. Definitions
+"App" refers to [App Name], including the website, mobile application, and associated services.
+"User" refers to any individual using the app, including event organizers and artists.
+"Artist" refers to performers or entertainers listed on our platform available for booking.
+"Booking" refers to a confirmed agreement between a user and an artist for services to be rendered at an event.
+3. Use of the Platform
+Eligibility: You must be at least 8 years old to use our app. By accessing the app, you confirm that you are of legal age to form a binding contract.
+Account Responsibility: You are responsible for maintaining the confidentiality of your login credentials and ensuring all information provided is accurate and up to date.
+4. Artist Listings and Bookings
+Artist Profiles: Artists provide information such as their names, contact details, and performance descriptions. We do not guarantee the accuracy or completeness of this information.
+Bookings: Users are responsible for ensuring the event details are correct before confirming a booking. Once a booking is confirmed, a binding contract is formed between the user and the artist. We are not a party to this contract.
+5. User and Artist Conduct
+Behavioral Standards: All users and artists are expected to behave professionally and respectfully during their interactions, including communication and live events. We do not take responsibility for any inappropriate, unlawful, or unprofessional behavior of either party.
+Disputes: Any disputes between users and artists must be resolved between the respective parties. We may assist in resolving disputes but are not legally responsible for outcomes.
+6. Payments and Fees
+Payment Process: Payments for artist bookings are processed via third-party payment gateways. By making a booking, you agree to pay the agreed-upon fees.
+Refunds and Cancellations: Cancellation policies and refund eligibility vary depending on the artist and the specific booking. Users are responsible for reading and understanding the artist’s cancellation terms before booking.
+7. Third-Party Services
+Payment Gateways and Advertisements: We use third-party services for payment processing and advertisement delivery. We are not responsible for the performance or security of these third-party services.
+Links to External Sites: Our app may contain links to external websites or services not operated by us. We are not responsible for the content, policies, or practices of any third-party services.
+8. Liability Disclaimer
+No Guarantees: We provide the platform on an "as-is" basis and make no warranties, express or implied, regarding the availability, accuracy, or reliability of the services provided by artists or the app itself.
+Limited Liability: To the maximum extent permitted by law, we shall not be liable for any indirect, incidental, or consequential damages arising from your use of the app, including, but not limited to, disputes between users and artists, loss of revenue, or harm caused by an artist or user.
+9. Disclaimers Regarding User and Artist Behavior
+No Liability for Behavior: We are not responsible for the behavior, actions, or omissions of users or artists. This includes, but is not limited to, inappropriate conduct, cancellations, failure to perform, or other disruptions at events.
+Background Checks: We do not conduct background checks on artists or users. You are responsible for performing your own due diligence when booking or engaging with any individual on the platform.
+10. Intellectual Property Rights
+Ownership: All content and materials on the app, including logos, design, and text, are our intellectual property and may not be used without prior written permission.
+User-Generated Content: Any content provided by users (e.g., reviews or feedback) remains the property of the user, but by submitting it to our app, you grant us a non-exclusive, royalty-free license to use, display, and distribute the content.
+11. Termination of Accounts
+We reserve the right to terminate or suspend your account at our sole discretion if you violate any terms of this agreement or engage in unlawful or inappropriate behavior on the platform.
 
-    7. Changes to Terms
-    We may update these Terms and Conditions from time to time. You will be notified of any significant changes, and your continued use of the app signifies your acceptance of the updated terms.
+12. Amendments to Terms and Conditions
+We reserve the right to update or modify these Terms and Conditions at any time. If changes are made, we will notify users via email or app notifications. Continued use of the app following such changes will constitute acceptance of the new terms.
 
-    8. Termination
-    HomeStage reserves the right to suspend or terminate accounts that violate these Terms and Conditions or engage in fraudulent or unlawful activities.
+13. Governing Law and Jurisdiction
+These Terms and Conditions are governed by and construed in accordance with the laws of India. Any disputes arising out of or in connection with these terms shall be subject to the exclusive jurisdiction of the courts in [Your City, India].
 
-    9. Dispute Resolution
-    Any disputes arising from the use of HomeStage shall be resolved amicably between the user and the artist. In the event of legal action, it will be governed by the laws of India.
+14. Contact Information
+If you have any questions about these Terms and Conditions, please contact us at:
 
-    10. Contact Us
-    If you have any questions or concerns about these Terms and Conditions, please contact us at [support@homstage].
-
-    By using HomeStage, you agree to abide by these Terms and Conditions.'''
+Email: [support@primestage.in]
+Address: [salogara solan himachal pradesh 173212 ]'''
         )),
       ),
 

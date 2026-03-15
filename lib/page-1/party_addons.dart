@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:test1/page-1/phone_varification.dart';
 import 'package:test1/page-1/sound_booking.dart';
 import '../config.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'artist_booking.dart';
 
 
@@ -22,6 +24,7 @@ class _CustomizeSoundSystemPageState extends State<CustomizeSoundSystemPage> {
 
   ];
  int totalSelectedKits=0;
+  final storage = FlutterSecureStorage();
   final List<Map<String, dynamic>> selectedkits = [];
   List<Map<String, dynamic>> selectedItems = [];
   bool _isLoading = true; // To track the loading state
@@ -341,7 +344,7 @@ class _CustomizeSoundSystemPageState extends State<CustomizeSoundSystemPage> {
             height: 180,
             decoration: BoxDecoration(
               image: DecorationImage(
-                image: AssetImage('assets/page-1/images/okok.jpg'),
+                image: AssetImage('assets/page-1/images/83fa6f8303937819459f41b4e3e97ac3 2.jpg'),
                 fit: BoxFit.cover,
               ),
             ),
@@ -523,23 +526,58 @@ class _CustomizeSoundSystemPageState extends State<CustomizeSoundSystemPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(40, 10, 40, 30),
             child: ElevatedButton(
-              onPressed: () {
-                if (widget.sourceScreen == 'bookingpage') {
-                  Navigator.of(context).pop({
-                    'selectedItems': selectedItems,
-                    'selectedKits': selectedkits,
-                  });
+              onPressed: () async {
+                String? isSignedUp=await storage.read(key: 'user_signup');
+                print('mohit is cool $isSignedUp');
+                if(isSignedUp=='true') {
+                  if (widget.sourceScreen == 'bookingpage') {
+                    Navigator.of(context).pop({
+                      'selectedItems': selectedItems,
+                      'selectedKits': selectedkits,
+                    });
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => sound_booking(
+                          selectedItems: selectedItems,
+                          selectedkits: selectedkits,
+                        ),
+                      ),
+                    );
+                  }
                 } else {
+                  await storage.write(key: 'soundpage', value:'true');
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => sound_booking(
-                        selectedItems: selectedItems,
-                        selectedkits: selectedkits,
-                      ),
+                      builder: (context) =>
+                          PhoneNumberInputScreen(
+                            selectedItems: selectedItems,
+                            selectedkits: selectedkits,
+                          ),
                     ),
                   );
                 }
+
+
+                // if (widget.sourceScreen == 'bookingpage') {
+                //   Navigator.of(context).pop({
+                //     'selectedItems': selectedItems,
+                //     'selectedKits': selectedkits,
+                //   });
+                // } else {
+                //   Navigator.push(
+                //     context,
+                //     MaterialPageRoute(
+                //       builder: (context) => sound_booking(
+                //         selectedItems: selectedItems,
+                //         selectedkits: selectedkits,
+                //       ),
+                //     ),
+                //   );
+                // }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(0xffe5195e),
@@ -563,7 +601,7 @@ class _CustomizeSoundSystemPageState extends State<CustomizeSoundSystemPage> {
                     // Row(
                     //   children: [
                         Text(
-                          'Items: $totalQuantity',
+                          'Individual Items: $totalQuantity',
                           style: TextStyle(color: Colors.white, fontSize: 14),
                         ),
                     //   ],

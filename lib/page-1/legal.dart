@@ -220,7 +220,7 @@ class PrivacyPolicyPage extends StatelessWidget {
           padding: const EdgeInsets.all(8.0),
           child: Text('''
 1. Introduction
-[Twizzle] (hereinafter referred to as "we," "our," or "us") operates an online platform through a mobile application that connects users with artists for private, corporate, and public events. This Privacy Policy outlines how we collect, use, disclose, and safeguard your information when you use our app.
+PRIMESTAGE LIVE PVT LMT (hereinafter referred to as "we," "our," or "us") operates an online platform through a mobile application that connects users with artists for private, corporate, and public events. This Privacy Policy outlines how we collect, use, disclose, and safeguard your information when you use our app.
 
 By using our app, you consent to the practices described in this policy.
 
@@ -291,8 +291,8 @@ We reserve the right to update or modify this Privacy Policy at any time. If we 
 12. Contact Us
 If you have any questions or concerns about this Privacy Policy or how we handle your data, please contact us at:
 
-Email: [support@twizzle.com]
-Address: [singhani, loharu haryana 127201]
+Email: [support@primestage.in]
+Address: [Salogara, Solan Himachal Pradesh 173212]
 ''',style: TextStyle(fontSize: 16),),
         )),
       ),
@@ -311,7 +311,7 @@ class TermsConditionsPage extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Center(child: Text('''1. Introduction
-Welcome to [twizzle]. By using our app, you agree to these Terms and Conditions. Please read them carefully before using our services. If you do not agree with any part of these terms, you must not use our app.
+Welcome to PRIMESTAGE LIVE PVT LMT. By using our app, you agree to these Terms and Conditions. Please read them carefully before using our services. If you do not agree with any part of these terms, you must not use our app.
 
 These Terms and Conditions govern your access to and use of our app, which provides a platform for users to book artists for private, corporate, and public events.
 
@@ -321,7 +321,7 @@ These Terms and Conditions govern your access to and use of our app, which provi
 "Artist" refers to performers or entertainers listed on our platform available for booking.
 "Booking" refers to a confirmed agreement between a user and an artist for services to be rendered at an event.
 3. Use of the Platform
-Eligibility: You must be at least 18 years old to use our app. By accessing the app, you confirm that you are of legal age to form a binding contract.
+Eligibility: You must be at least 8 years old to use our app. By accessing the app, you confirm that you are of legal age to form a binding contract.
 Account Responsibility: You are responsible for maintaining the confidentiality of your login credentials and ensuring all information provided is accurate and up to date.
 4. Artist Listings and Bookings
 Artist Profiles: Artists provide information such as their names, contact details, and performance descriptions. We do not guarantee the accuracy or completeness of this information.
@@ -356,8 +356,8 @@ These Terms and Conditions are governed by and construed in accordance with the 
 14. Contact Information
 If you have any questions about these Terms and Conditions, please contact us at:
 
-Email: [support@twizzle.com]
-Address: [loharu haryana ]
+Email: [support@primestage.in]
+Address: [salogara solan himachal pradesh 173212 ]
 ''',style: TextStyle(fontSize: 16),)),
         ),
       ),
@@ -376,7 +376,7 @@ class RefundPolicyPage extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Center(child: Text('''
-At [App Name], we value customer satisfaction and aim to ensure a seamless experience for both users and artists. Our refund policy outlines the terms and conditions for canceling a booking and requesting a refund. Please read this policy carefully before making any bookings on our platform.
+At PRIMESTAGE LIVE PVT LTD, we value customer satisfaction and aim to ensure a seamless experience for both users and artists. Our refund policy outlines the terms and conditions for canceling a booking and requesting a refund. Please read this policy carefully before making any bookings on our platform.
 
 1. Refund Eligibility
 Full Refund: You are eligible for a full refund if the booking is canceled more than 36 hours before the scheduled performance. This includes the full amount of the booking fee, but taxes will not be refunded.
@@ -417,8 +417,8 @@ We reserve the right to modify or amend this refund policy at any time. Any chan
 7. Contact Information
 If you have any questions or concerns about your refund, please contact our customer support team at:
 
-Email: [Your Email Address]
-Phone: [Your Contact Number]''',style: TextStyle(fontSize: 17),)),
+Email: [support@primestage.in]
+Phone: [9588179288]''',style: TextStyle(fontSize: 17),)),
         ),
       ),
     );

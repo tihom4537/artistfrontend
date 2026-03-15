@@ -21,6 +21,7 @@ class  payment_history extends StatefulWidget {
 class _payment_historyState extends State<payment_history>{
 
   List<Map<String, dynamic>> bookings = [];
+  List<Map<String, dynamic>> detail =[];
   bool isLoading = true;
   // bool isLoading = false;
   final storage = FlutterSecureStorage();
@@ -45,54 +46,80 @@ class _payment_historyState extends State<payment_history>{
   }
 
   Future<void> _loadCompletedBookingsWithPaymentStatus(String artistId) async {
-
-
-    String? team_id= await _getTeamid();
+    String? teamId = await _getTeamid();
     String? kind = await _getKind();
-
     String apiUrl;
+
     if (kind == 'solo_artist') {
       apiUrl = '${Config().apiDomain}/payments/booking/$artistId';
     } else if (kind == 'team') {
-      apiUrl = '${Config().apiDomain}/payments/booking/team/$team_id';
+      apiUrl = '${Config().apiDomain}/payments/booking/team/$teamId';
     } else {
       return;
     }
-    print(apiUrl);
-    // final String apiUrl = '${Config().apiDomain}/payments/booking/$artistId';
 
     try {
-      // Send a GET request to the API
       final response = await http.get(Uri.parse(apiUrl));
-
       if (response.statusCode == 200) {
-        // Decode the response body
-        List<dynamic> decodedList = json.decode(response.body);
+        final responseBody = json.decode(response.body);
 
-        // Map each item to a detailed booking object
-        List<Map<String, dynamic>> bookingsWithPaymentStatus = decodedList.map((item) => Map<String, dynamic>.from(item)).toList();
+        // Initialize variables for storing processed data
+        List<Map<String, dynamic>> bookingsWithPaymentStatus = [];
+        List<Map<String, dynamic>> paymentDetails = [];
 
-        // Print the list of bookings with payment status for debugging
-        print('Bookings with payment status: $bookingsWithPaymentStatus');
+        if (responseBody.containsKey('payments_with_bookings')) {
+          // Map payments with bookings
+          bookingsWithPaymentStatus = (responseBody['payments_with_bookings'] as List)
+              .map<Map<String, dynamic>>((item) => {
+            'category': item['category'] ?? 'N/A',
+            'booking_date': item['booking_date'] ?? 'N/A',
+            'booked_from': item['booked_from'] ?? 'N/A',
+            'location': item['location'] ?? 'N/A',
+            'payment_status': item['payment_status'] ?? 'Pending',
+            'payment_detail': item['payment_details'] ?? {}
+          })
+              .toList();
 
-        // Update the state with the processed bookings
+          // Extract payment details
+          paymentDetails = (responseBody['payments_with_bookings'] as List)
+              .map<Map<String, dynamic>>((item) => item['payment_details'] ?? {})
+              .toList();
+        } else if (responseBody.containsKey('payment_details')) {
+          // Handle response for calculated payment details
+          bookingsWithPaymentStatus = (responseBody['payment_details'] as List)
+              .map<Map<String, dynamic>>((item) => {
+            'category': item['category'] ?? 'N/A',
+            'booking_date': item['booking_date'] ?? 'N/A',
+            'booked_from': item['booked_from'] ?? 'N/A',
+            'location': item['location'] ?? 'N/A',
+            'payment_status': item['payment_status'] ?? 'Pending',
+            'payment_detail': item['total_amount'] ?? 'N/A',
+          })
+              .toList();
+        }
+
+        // Update the state with new data
         setState(() {
           bookings = bookingsWithPaymentStatus;
+          detail = paymentDetails;
           isLoading = false;
         });
+        print('bookings are $bookings');
+        print('details are $detail');
       } else {
-        // Handle non-200 status codes here
+        // Handle non-200 responses
         setState(() {
           isLoading = false;
+          print('Failed to load bookings with payment status');
         });
-        print('Error: Failed to load bookings with payment status');
+        print('Error: ${response.statusCode} - ${response.body}');
       }
     } catch (error) {
-      // Handle exceptions, such as network errors
+      // Handle exceptions
       setState(() {
         isLoading = false;
       });
-      print('Exception occurred: $error');
+      print('Network error: $error');
     }
   }
 
@@ -117,7 +144,7 @@ class _payment_historyState extends State<payment_history>{
         String bookingTime,
         String location,
         String paymentStatus,
-        Map<String, dynamic>? paymentDetails,
+        Map<dynamic, dynamic>? paymentDetails,
         ) {
       return GestureDetector(
         child: Stack(
@@ -173,12 +200,12 @@ class _payment_historyState extends State<payment_history>{
                         fontWeight: FontWeight.w400,
                         fontSize: 14,
                         height: 1.5,
-                        color: paymentStatus == 'Completed'
+                        color: paymentStatus == 'completed'
                             ? Colors.green
                             : Colors.orangeAccent,
                       ),
                     ),
-                    if (paymentStatus == 'Completed' &&
+                    if (paymentStatus == 'completed' &&
                         paymentDetails != null) ...[
                       SizedBox(height: 8),
                       Text(
@@ -251,16 +278,22 @@ class _payment_historyState extends State<payment_history>{
       )
           : ListView.builder(
         padding: EdgeInsets.all(16),
-        itemCount: bookings.length,
+        itemCount: bookings.length ,
         itemBuilder: (context, index) {
           final booking = bookings[index];
+
+
+// If you want to get a specific detail
+          final details = detail.isNotEmpty ? detail[index] : {};
+
+// Revised buildRequestCard method
           return _buildRequestCard(
-            booking['category'] ?? 'N/A',
-            booking['booking_date'] ?? 'N/A',
-            booking['booked_from'] ?? 'N/A',
-            booking['location'] ?? 'N/A',
-            booking['payment_status'] ?? 'N/A',
-            booking['payment_details'],
+              booking['category'] ?? 'N/A',
+              booking['booking_date'] ?? 'N/A',
+              booking['booked_from'] ?? 'N/A',
+              booking['location'] ?? 'N/A',
+              booking['payment_status'] ?? 'N/A',
+              booking['payment_details'] ?? details,
           );
         },
       ),

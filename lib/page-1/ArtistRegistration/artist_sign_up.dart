@@ -1,13 +1,20 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 // import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:test1/page-1/skills_artist.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:test1/page-1/page_0.3_artist_home.dart';
+import 'package:test1/page-1/ArtistRegistration/skills_artist.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import '../utils.dart';
-import 'location_service.dart';
+import '../../config.dart';
+import '../../utils.dart';
+import '../location_service.dart';
+import 'package:image/image.dart' as img;
+import 'package:path/path.dart' as path;
+import 'package:http/http.dart' as http;
 
 
 class artist_cred extends StatefulWidget {
@@ -28,7 +35,12 @@ class _artist_credState extends State<artist_cred> {
   final List<String> _cities = ['Chandigarh (Tricity)', 'Delhi', 'Mumbai', 'Bangalore','Gurugram'];
   final List<String> _selectedCities = [];
 
+  Future<String?> _getPhoneNumber() async {
+    return await storage.read(key:'phone_number'); // Assuming you stored the token with key 'token'
+  }
 
+
+  List<String> _tempFilePaths = [];
 
 
   Color _nameBorderColor = Color(0xffeac6d3);
@@ -56,7 +68,12 @@ class _artist_credState extends State<artist_cred> {
 
   }
 
-
+  @override
+  void dispose() {
+    // Cleanup temp files when widget is disposed
+    // _cleanupTempFiles();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +123,7 @@ class _artist_credState extends State<artist_cred> {
                             _getImage();
                           },
                           child: Container(
-                            width: 185 * fem,
+                            width: 205 * fem,
                             height: 205 * fem,
                             decoration: BoxDecoration(
                               border: Border.all(
@@ -230,12 +247,12 @@ class _artist_credState extends State<artist_cred> {
                       //     ),
                       //   ),
                       // ),
-                      SizedBox(height: 16 * fem),
+                      SizedBox(height: 8 * fem),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Choose the cities for most of your bookings. Accommodation won’t be provided here.',
+                            'Choose the cities for most of your bookings. Accommodation And Travelling Charges won’t be provided here.',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16, // Adjust as needed
@@ -360,23 +377,33 @@ class _artist_credState extends State<artist_cred> {
                               ),
                             );
                           } else {
-                            SharedPreferences prefs = await SharedPreferences.getInstance();
-                            prefs.setString('age', _ageController.text);
-                            prefs.setString('name',_nameController.text);
-                            prefs.setString('address',_selectedCities.join(','));
-                            prefs.setDouble('latitude',_latitude!);
-                            prefs.setDouble('longitude',_longitude!);
-                            prefs.setString('profile_photo', _imageFile!.path);
+                            // SharedPreferences prefs = await SharedPreferences.getInstance();
+                            // prefs.setString('age', _ageController.text);
+                            // prefs.setString('name',_nameController.text);
+                            // prefs.setString('address',_selectedCities.join(','));
+                            // prefs.setDouble('latitude',_latitude!);
+                            // prefs.setDouble('longitude',_longitude!);
+                            // prefs.setString('profile_photo', _imageFile!.path);
 
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ArtistCredentials2(
+                            bool wait = await _sendDataToBackend();
+                            if (wait) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      ArtistCredentials2(
 
-                                  profilePhoto: _imageFile,
+                                        profilePhoto: _imageFile,
+                                      ),
                                 ),
-                              ),
-                            );
+                              );
+                            }else{
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Data not sent to backend'),
+                                ),
+                              );
+                            }
                           }
                         },
                         style: ElevatedButton.styleFrom(
@@ -416,14 +443,78 @@ class _artist_credState extends State<artist_cred> {
 
 
 
+  Future<bool> _sendDataToBackend() async {
+    // String? profilePhotoPath = widget.profilePhoto?.path;
+     String? phoneNumber = await _getPhoneNumber();
+
+    try {
+
+      Map<String, dynamic> artistData = {
+        'name':_nameController.text,
+        'phone_number': phoneNumber,
+        'address':_selectedCities.join(','),
+        'latitude':_latitude,
+        'longitude':_longitude,
+        'alternate_number': _ageController.text
+      };
+
+      // Convert data to JSON format
+      String jsonData = json.encode(artistData);
+      print(jsonData);
+
+      // Example URL, replace with your actual API endpoint
+      String apiUrl = '${Config().apiDomain}/artist/info';
+
+      // Make POST request to the API
+      var response = await http.post(
+        Uri.parse(apiUrl),
+        headers: <String, String>{
+          'Content-Type': 'application/vnd.api+json',
+          'Accept': 'application/vnd.api+json',
+          // 'Authorization': 'Bearer $token', // Include the token in the header
+        },
+        body: jsonData,
+      );
+
+      // Check if the request was successful (status code 201)
+      if (response.statusCode == 201) {
+        // Data sent successfully, handle response if needed
+        print('Data sent successfully');
+        print('Response: ${response.body}');
+
+        Map<String, dynamic> responseData = jsonDecode(response.body);
+        String id = responseData['data']['id'];
+        await storage.write(key: 'artist_id', value: id);
+
+        return true;
+      } else {
+        // Request failed, handle error
+        print('Failed to send data. Status code: ${response.statusCode}');
+        print('Error response: ${response.body}');
+      }
+    } catch (e) {
+      // Handle network errors
+      print('Error sending data: $e');
+    }
+
+    return false;
+  }
+
+
   //pincode to latLng
   Future<void> convertAddressToLatLng(String textEditingController) async {
     try {
-      LocationService locationService = LocationService();
-      Position position = await locationService.getLocationFromAddress(textEditingController);
-      print('Latitude: ${position.latitude}, Longitude: ${position.longitude}');
-      _latitude=position.latitude;
-      _longitude=position.longitude;
+      // LocationService locationService = LocationService();
+      // Position position = await locationService.getLocationFromAddress(textEditingController);
+      // print('Latitude: ${position.latitude}, Longitude: ${position.longitude}');
+     // _latitude=position.latitude;
+      _latitude=30.7333;
+
+      // _longitude=position.longitude;
+      _longitude=76.7794;
+      print('mohit not here');
+      print(_latitude);
+      print(_longitude);
 
     } catch (e) {
       print('Error converting address to coordinates: $e');
@@ -431,18 +522,26 @@ class _artist_credState extends State<artist_cred> {
     }
   }
 
+
+
   Future<void> _getImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
 
-    setState(() {
-      if (pickedFile != null) {
-        _imageFile = File(pickedFile.path);
-      } else {
-        print('No image selected.');
-      }
-    });
+    // Process the image outside of setState
+    if (pickedFile != null) {
+      final File processedImage = File(pickedFile.path);
+      // File processedImage = await ensurePortraitMode(File(pickedFile.path));
+
+      // Then update the state synchronously
+      setState(() {
+        _imageFile = processedImage;
+      });
+    } else {
+      print('No image selected.');
+    }
   }
+
 }
 
 

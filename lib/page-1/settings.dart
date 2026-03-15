@@ -19,8 +19,9 @@ import '../config.dart';
 import '../utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'artist_sign_up.dart';
+import 'ArtistRegistration/artist_sign_up.dart';
 import'page1.dart';
+import '../main.dart';
 
 class Setting extends StatefulWidget {
   @override
@@ -30,6 +31,9 @@ class Setting extends StatefulWidget {
 class _SettingState extends State<Setting> {
    String? userName;
    String? teamName;
+   String? kind;
+   String? isSignedUp;
+   String _version ='';
    late final Future<Map<String, String?>> futureUserData;
   List<TeamMember> TeamMembers = [
     // TeamMember(
@@ -52,12 +56,35 @@ class _SettingState extends State<Setting> {
     // ),
   ];
 
+
+
+   Future<void> _loadVersion() async {
+     final packageInfo = await AppUpdateService().getPackageInfo();
+     setState(() {
+       _version = packageInfo.version;
+     });
+   }
+
    @override
    void initState() {
      super.initState();
-
+     _loadVersion();
+     WidgetsBinding.instance.addPostFrameCallback((_) {
+       refreshData();
+     });
+     
 
    }
+
+   void refreshData() {
+     setState(() async {
+       kind = await _getKind();
+       isSignedUp= await _getSignup();
+       // Update your data or trigger a reload
+     });
+   }
+
+
   //conflict was found here
   final storage = FlutterSecureStorage();
 
@@ -68,6 +95,10 @@ class _SettingState extends State<Setting> {
   Future<String?> _getid() async {
     return await storage.read(key: 'artist_id'); // Assuming you stored the token with key 'token'
   }
+   Future<String?> _getSignup() async {
+     return await storage.read(key: 'user_signup'); // Assuming you stored the token with key 'token'
+   }
+
    Future<String?> _getUserid() async {
      return await storage.read(key: 'user_id'); // Assuming you stored the token with key 'token'
    }
@@ -82,8 +113,8 @@ class _SettingState extends State<Setting> {
    Future<Map<String, String?>> fetchArtistInformation() async {
      String? id = await _getid();
      String? team_id = await _getTeamid();
-     String? kind = await _getKind();
-     print('the kind is $kind');
+
+
      String? user=await _getUserid();
 
      String apiUrl;
@@ -160,6 +191,7 @@ print(' data is $userData');
         // Check if the request was successful (status code 200)
         if (response.statusCode == 200) {
           await storage.write(key: 'authorised', value: 'false');
+          await storage.write(key: 'user_signup', value: 'false');
           print('successs: ${response.body}');
           return true;
           // Handle successful logout (e.g., navigate to login screen)
@@ -315,8 +347,8 @@ print(' data is $userData');
                 ),
 
 
-
-          FutureBuilder<Map<String, String?>>(
+                (kind != 'hire' || (isSignedUp != null && isSignedUp == 'true'))
+         ? FutureBuilder<Map<String, String?>>(
             future: fetchArtistInformation(), // Fetch user data from backend
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
@@ -430,75 +462,71 @@ print(' data is $userData');
                 ),
               );
             },
-          ),
+          ) : SizedBox(),
 
-                InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-// <<<<<<< HEAD
-                      MaterialPageRoute(builder: (context) => account_managment()),
-// =======
-//                       MaterialPageRoute(builder: (context) =>artist_cred()),
-// >>>>>>> 71fc5321e6356695c1a1f769543a7c429f07c784
-                    );
-                  },
-                  child: Container(
-                    // depth1frame5N8P (16:2494)
-                    padding: EdgeInsets.fromLTRB(16 * fem, 10 * fem, 6 * fem, 10 * fem),
-                    width: double.infinity,
-                    height: 56 * fem,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Colors.grey, // Specify the border color here
-                          width: 0.25, // Specify the border width here
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          // Fixed width for the icon container
-                          width: 40 * fem, // Adjust width based on your icon size
-                          height: 44 * fem,
-                          child: Icon(
-                            Icons.account_circle, // Use your desired icon
-                            color: Colors.white,
-                            size: 26 * fem, // Adjust size as needed
-                          ),
-                        ),
-                        SizedBox(width: 8 * fem), // Adds space between icon and text
-                        Expanded(
-                          child: Text(
-                            'Account',
-                            style: SafeGoogleFont(
-                              'Be Vietnam Pro',
-                              fontSize: 17 * ffem,
-                              fontWeight: FontWeight.w400,
-                              height: 1.5 * ffem / fem,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-
-                        Container(
-                          width: 64 * fem,
-                          height: 44 * fem,
-                          child: Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
+                (kind != 'hire' || (isSignedUp !=null && isSignedUp == 'true'))
+                ? InkWell(
+              onTap: () async {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => account_managment()),
+                );
+              },
+              child: Container(
+                padding: EdgeInsets.fromLTRB(16 * fem, 10 * fem, 6 * fem, 10 * fem),
+                width: double.infinity,
+                height: 56 * fem,
+                decoration: const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.grey,
+                      width: 0.25,
                     ),
                   ),
                 ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40 * fem,
+                      height: 44 * fem,
+                      child: Icon(
+                        Icons.account_circle,
+                        color: Colors.white,
+                        size: 26 * fem,
+                      ),
+                    ),
+                    SizedBox(width: 8 * fem),
+                    Expanded(
+                      child: Text(
+                        'Account',
+                        style: SafeGoogleFont(
+                          'Be Vietnam Pro',
+                          fontSize: 17 * ffem,
+                          fontWeight: FontWeight.w400,
+                          height: 1.5 * ffem / fem,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 64 * fem,
+                      height: 44 * fem,
+                      child: Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+                : SizedBox(), // This ensures that nothing is displayed when the condition is met.
 
 
 
 
-                InkWell(
+
+            InkWell(
                   onTap: () {
                     Navigator.push(
                       context,
@@ -708,8 +736,8 @@ print(' data is $userData');
                           height: 44,
                           width: 94,
                           child: Center(
-                            child: const Text(
-                              '1.0.0', // Version number
+                            child:  Text(
+                               _version , // Version number
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 19,
@@ -722,54 +750,52 @@ print(' data is $userData');
                     ),
                   ),
                 ),
-
-                GestureDetector(
-                  onTap: () async {
-                    // Call the logout function when the container is tapped
-                    _showLogoutConfirmationDialog();
-                  },
-                  child: Container(
-                    padding: EdgeInsets.fromLTRB(16, 10, 6, 10),
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Colors.grey,
-                          width: 0.25,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        // Logout Icon
-                        Container(
-                          width: 40, // Icon size
-                          height: 44,
-                          child: Icon(
-                            Icons.exit_to_app, // Logout icon
-                            color: Color(0xffe5195e), // Icon color matching the text
-                            size: 24, // Icon size
-                          ),
-                        ),
-                        SizedBox(width: 8), // Adds space between the icon and text
-                        // Text: Logout
-                        Expanded(
-                          child: Text(
-                            'Logout',
-                            style: TextStyle(
-                              fontFamily: 'Be Vietnam Pro',
-                              fontSize: 17,
-                              fontWeight: FontWeight.w400,
-                              height: 1.5,
-                              color: Color(0xffe5195e), // Text color
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+          (kind != 'hire' || (isSignedUp != null && isSignedUp == 'true'))
+              ? GestureDetector(
+            onTap: () async {
+              _showLogoutConfirmationDialog();
+            },
+            child: Container(
+              padding: EdgeInsets.fromLTRB(16, 10, 6, 10),
+              width: double.infinity,
+              height: 56,
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: Colors.grey,
+                    width: 0.25,
                   ),
                 ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 44,
+                    child: Icon(
+                      Icons.exit_to_app,
+                      color: Color(0xffe5195e),
+                      size: 24,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Logout',
+                      style: TextStyle(
+                        fontFamily: 'Be Vietnam Pro',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w400,
+                        height: 1.5,
+                        color: Color(0xffe5195e),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+              : SizedBox(),
 
 
               ],
